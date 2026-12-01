@@ -19,7 +19,7 @@ const legacyDraftStorageKey = "python-learn-drafts-v2";
 const resetStorageKey = "python-learn-reset-v3";
 const themeStorageKey = "python-learn-theme";
 const judge0Endpoint = "https://ce.judge0.com/submissions";
-const python3LanguageId = 71;
+const python3LanguageId = 100;
 const localRunnerAvailable = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
 const defaultSources = [
   { title: "Python 官方教程", url: "https://docs.python.org/zh-cn/3/tutorial/index.html" },
@@ -197,7 +197,7 @@ function normalizePassedMap(value) {
 
 function readStoredTheme() {
   try {
-    const theme = localStorage.getItem(themeStorageKey);
+    const theme = localStorage.getItem("pursuing-coding.theme") || localStorage.getItem(themeStorageKey);
     return theme === "dark" ? "dark" : "light";
   } catch {
     return "light";
@@ -989,9 +989,12 @@ function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   try {
     localStorage.setItem(themeStorageKey, theme);
+    localStorage.setItem("pursuing-coding.theme", theme);
   } catch {
     // Theme persistence is optional (e.g. private browsing).
   }
+  const meta = document.querySelector("#themeColor");
+  if (meta) meta.content = theme === "dark" ? "#090d16" : "#2563eb";
   themeToggle.title = theme === "dark" ? "切换到浅色模式" : "切换到深色模式";
   themeToggle.setAttribute("aria-label", themeToggle.title);
   themeToggle.innerHTML = `<span class="button-glyph" aria-hidden="true">${theme === "dark" ? "☀" : "☾"}</span>`;
@@ -1138,24 +1141,102 @@ async function executeLocally(code, stdin, signal) {
   };
 }
 
+let pyodideWorker = null;
+let pyodideReqSeq = 0;
+
+function resetPyodideWorker() {
+  if (pyodideWorker) {
+    pyodideWorker.terminate();
+    pyodideWorker = null;
+  }
+}
+
+async function executeWithPyodide(code, stdin, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason || new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    const id = ++pyodideReqSeq;
+    const workerUrl = new URL("./pyodide-worker.js" + new URL(import.meta.url).search, import.meta.url);
+    if (!pyodideWorker) {
+      try {
+        pyodideWorker = new Worker(workerUrl);
+      } catch (err) {
+        reject(err);
+        return;
+      }
+    }
+    const active = pyodideWorker;
+    const cleanup = () => {
+      active.removeEventListener("message", onMessage);
+      active.removeEventListener("error", onError);
+      signal.removeEventListener("abort", onAbort);
+    };
+    const onAbort = () => {
+      cleanup();
+      resetPyodideWorker();
+      reject(signal.reason || new DOMException("Aborted", "AbortError"));
+    };
+    const onError = () => {
+      cleanup();
+      resetPyodideWorker();
+      reject(new Error("PYODIDE_INIT_FAILED"));
+    };
+    const onMessage = ({ data }) => {
+      if (!data || data.id !== id) return;
+      cleanup();
+      if (data.initError) {
+        resetPyodideWorker();
+        reject(new Error("PYODIDE_INIT_FAILED"));
+        return;
+      }
+      resolve({
+        status: data.status || "success",
+        stdout: data.stdout || "",
+        stderr: data.stderr || "",
+        compileOutput: "",
+        durationMs: data.durationMs || 0
+      });
+    };
+    active.addEventListener("message", onMessage);
+    active.addEventListener("error", onError);
+    signal.addEventListener("abort", onAbort, { once: true });
+    active.postMessage({ type: "run", id, code, stdin });
+  });
+}
+
 async function executeCode(code, stdin, run) {
-  const online = run.mode === "online";
+  const mode = run.mode;
+  const online = mode === "online";
+  const browser = mode === "browser";
   const controller = new AbortController();
   const abort = () => controller.abort();
   run.controller.signal.addEventListener("abort", abort, { once: true });
   let timedOut = false;
+  const timeoutMs = online ? 45_000 : browser ? 12_000 : 15_000;
   const timeoutId = window.setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, online ? 45_000 : 15_000);
+  }, timeoutMs);
 
   try {
+    if (browser) {
+      try {
+        return await executeWithPyodide(code, stdin, controller.signal);
+      } catch (err) {
+        if (!run.controller.signal.aborted && !timedOut && err?.message === "PYODIDE_INIT_FAILED") {
+          return await executeWithJudge0(code, stdin, controller.signal);
+        }
+        throw err;
+      }
+    }
     return await (online ? executeWithJudge0 : executeLocally)(code, stdin, controller.signal);
   } catch (error) {
-    if (timedOut) throw new Error(`${online ? "在线" : "本地"}运行请求超时，请稍后重试。`);
+    if (timedOut) throw new Error(`${online ? "在线" : browser ? "浏览器" : "本地"}运行请求超时，请检查循环后重试。`);
     if (online && error instanceof TypeError) throw new Error("无法连接在线运行服务，请检查网络后重试。");
-    if (!online && error instanceof TypeError && !run.controller.signal.aborted) {
-      throw new Error("无法连接本地运行服务。请启动 npm start，或手动选择「在线 Judge0」。");
+    if (!online && !browser && error instanceof TypeError && !run.controller.signal.aborted) {
+      throw new Error("无法连接本地运行服务。请启动 npm start，或切换为「浏览器 Pyodide」/「在线 Judge0」。");
     }
     throw error;
   } finally {
@@ -1540,6 +1621,11 @@ function bindEditorShortcuts(textarea, runAction) {
     }
 
     if (event.key !== "Shift") tabMovesFocus = false;
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "/" || event.code === "Slash")) {
+      event.preventDefault();
+      togglePythonComments(textarea);
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
       runAction();
@@ -1551,6 +1637,34 @@ function bindEditorShortcuts(textarea, runAction) {
       autoIndentLine(textarea);
     }
   });
+}
+
+function togglePythonComments(textarea) {
+  const { value, selectionStart: start, selectionEnd: end, selectionDirection } = textarea;
+  const lineStart = start === 0 ? 0 : value.lastIndexOf("\n", start - 1) + 1;
+  const lastOffset = end > start ? end - 1 : end;
+  const nextBreak = value.indexOf("\n", lastOffset);
+  const lineEnd = nextBreak < 0 ? value.length : nextBreak;
+  const lines = value.slice(lineStart, lineEnd).split("\n");
+  const nonEmpty = lines.filter((line) => line.trim().length > 0);
+  const uncomment = nonEmpty.length > 0 && nonEmpty.every((line) => /^\s*#/.test(line));
+  const minIndent = !uncomment && nonEmpty.length ? Math.min(...nonEmpty.map((line) => line.match(/^\s*/)[0].length)) : 0;
+  let firstDelta = 0;
+  let totalDelta = 0;
+  const replacement = lines.map((line, index) => {
+    let next = line;
+    if (uncomment) next = line.replace(/^(\s*)#\s?/, "$1");
+    else if (line.trim().length > 0) next = line.slice(0, minIndent) + "# " + line.slice(minIndent);
+    else if (lines.length === 1) next = line + "# ";
+    const delta = next.length - line.length;
+    if (index === 0) firstDelta = delta;
+    totalDelta += delta;
+    return next;
+  }).join("\n");
+  replaceRange(textarea, lineStart, lineEnd, replacement);
+  const nextStart = start === end ? Math.max(lineStart, start + firstDelta) : Math.max(lineStart, start + (start > lineStart ? firstDelta : 0));
+  const nextEnd = start === end ? nextStart : Math.max(nextStart, end + totalDelta);
+  textarea.setSelectionRange(nextStart, nextEnd, selectionDirection);
 }
 
 function bindEditorChrome(textarea, lineNode) {
@@ -1779,6 +1893,11 @@ function bindEvents() {
 
   window.addEventListener("resize", syncAnswerDrawerBounds);
   window.addEventListener("storage", (event) => {
+    if (event.key === "pursuing-coding.theme") {
+      setTheme(event.newValue === "dark" ? "dark" : "light");
+      syncAnswerDrawerBounds();
+      return;
+    }
     const key = getLessonKey(getCurrentLesson());
     if (event.key && (event.key === draftKey(key) || isDraftCopy(event.key, progressResetId, key))) {
       renderDraftRecovery();
@@ -1808,7 +1927,7 @@ function boot() {
   completedLessons = normalizeCompletedCount(completedLessons);
   setTheme(readStoredTheme());
   runnerMode.options[0].disabled = !localRunnerAvailable;
-  runnerMode.value = localRunnerAvailable ? "local" : "online";
+  runnerMode.value = localRunnerAvailable ? "local" : "browser";
   renderProgress();
   const savedIndex = lessons.findIndex((lesson) => getLessonKey(lesson) === storedProgress.lastLessonId);
   loadLesson(savedIndex >= 0 && !isLessonLocked(savedIndex) ? savedIndex : 0, false);

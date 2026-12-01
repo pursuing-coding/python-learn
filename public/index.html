@@ -8,13 +8,14 @@
       name="description"
       content="面向 Python 入门到进阶学习的浏览器课程实验室，支持代码练习、测试用例和本地/在线运行。"
     />
-    <meta name="theme-color" content="#2563eb" />
+    <meta name="theme-color" id="themeColor" content="#2563eb" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <script>
       // Apply the saved theme before the first paint to avoid a light-mode flash.
       try {
-        if (localStorage.getItem("python-learn-theme") === "dark") {
+        if ((localStorage.getItem("pursuing-coding.theme") || localStorage.getItem("python-learn-theme")) === "dark") {
           document.documentElement.dataset.theme = "dark";
+          document.getElementById("themeColor").content = "#090d16";
         }
       } catch {}
     </script>
@@ -77,6 +78,7 @@
         <div class="runner-picker">
           <select id="runnerMode" aria-label="运行环境">
             <option value="local">本地 Python</option>
+            <option value="browser">浏览器 Pyodide</option>
             <option value="online">在线 Judge0</option>
           </select>
         </div>

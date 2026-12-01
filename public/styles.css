@@ -19,7 +19,8 @@
   --code-bg: #f8fafc;
   --code-text: #0f172a;
   --shadow: 0 20px 40px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(0, 0, 0, 0.05);
-  --scrollbar-thumb: rgba(148, 163, 184, 0.35);
+  --scrollbar-thumb: rgba(37, 99, 235, 0.18);
+  --scrollbar-thumb-hover: rgba(37, 99, 235, 0.36);
   --brand-badge-bg: linear-gradient(135deg, #dbeafe 0%, #fef9c3 100%);
   --brand-badge-border: #93c5fd;
   --brand-badge-shadow: rgba(37, 99, 235, 0.14);
@@ -50,7 +51,8 @@
   --code-bg: #05070f;
   --code-text: #e2e8f0;
   --shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.2);
-  --scrollbar-thumb: rgba(100, 116, 139, 0.35);
+  --scrollbar-thumb: rgba(96, 165, 250, 0.20);
+  --scrollbar-thumb-hover: rgba(96, 165, 250, 0.40);
   --brand-badge-bg: linear-gradient(135deg, #172554 0%, #1e293b 100%);
   --brand-badge-border: #1e40af;
   --brand-badge-shadow: rgba(96, 165, 250, 0.18);
@@ -91,7 +93,7 @@ a {
 
 a:hover {
   color: var(--brand-strong);
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .training-app {
@@ -247,8 +249,9 @@ a:hover {
 }
 
 .runner-picker select:enabled:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 .runner-picker select:disabled {
@@ -528,17 +531,34 @@ a:hover {
 .lesson-column::-webkit-scrollbar,
 #consoleOutput::-webkit-scrollbar,
 #focusOutput::-webkit-scrollbar {
-  width: 10px;
+  width: 6px;
+  height: 6px;
+}
+
+.level-sidebar::-webkit-scrollbar-track,
+.lesson-column::-webkit-scrollbar-track,
+#consoleOutput::-webkit-scrollbar-track,
+#focusOutput::-webkit-scrollbar-track,
+.level-sidebar::-webkit-scrollbar-corner,
+.lesson-column::-webkit-scrollbar-corner,
+#consoleOutput::-webkit-scrollbar-corner,
+#focusOutput::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 .level-sidebar::-webkit-scrollbar-thumb,
 .lesson-column::-webkit-scrollbar-thumb,
 #consoleOutput::-webkit-scrollbar-thumb,
 #focusOutput::-webkit-scrollbar-thumb {
-  border: 3px solid transparent;
   border-radius: 999px;
   background: var(--scrollbar-thumb);
-  background-clip: padding-box;
+}
+
+.level-sidebar::-webkit-scrollbar-thumb:hover,
+.lesson-column::-webkit-scrollbar-thumb:hover,
+#consoleOutput::-webkit-scrollbar-thumb:hover,
+#focusOutput::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
 }
 
 .lesson-article {
@@ -1018,7 +1038,7 @@ a:hover {
 
 .link-button:enabled:hover {
   color: var(--muted);
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .link-button.error-location {

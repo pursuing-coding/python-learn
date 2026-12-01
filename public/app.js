@@ -808,9 +808,9 @@ function syncAnswerDrawerBounds() {
   const lessonRect = lessonColumn.getBoundingClientRect();
   const practiceRect = practiceColumn.getBoundingClientRect();
   const gridRect = document.querySelector(".study-grid").getBoundingClientRect();
-  const left = Math.max(10, gridRect.left + 10);
-  const safeRight = Math.min(lessonRect.right, practiceRect.left - 8);
-  const right = Math.max(12, window.innerWidth - safeRight);
+  const left = Math.max(0, Math.round(gridRect.left));
+  const safeRight = Math.min(lessonRect.right, practiceRect.left);
+  const right = Math.max(0, Math.round(window.innerWidth - safeRight));
 
   document.documentElement.style.setProperty("--answer-drawer-left", `${left}px`);
   document.documentElement.style.setProperty("--answer-drawer-right", `${right}px`);

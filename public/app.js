@@ -1015,10 +1015,39 @@ function setTheme(theme) {
     // Theme persistence is optional (e.g. private browsing).
   }
   const meta = document.querySelector("#themeColor");
-  if (meta) meta.content = theme === "dark" ? "#090d16" : "#2563eb";
+  if (meta) meta.content = theme === "dark" ? "#111317" : "#ffffff";
   themeToggle.title = theme === "dark" ? "切换到浅色模式" : "切换到深色模式";
   themeToggle.setAttribute("aria-label", themeToggle.title);
   themeToggle.innerHTML = `<span class="button-glyph" aria-hidden="true">${theme === "dark" ? "☀" : "☾"}</span>`;
+}
+
+let themeFadeTimer = 0;
+
+function toggleThemeSmoothly(nextTheme) {
+  const apply = () => {
+    setTheme(nextTheme);
+    syncAnswerDrawerBounds();
+  };
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  if (reduced) {
+    apply();
+    return;
+  }
+
+  const root = document.documentElement;
+  if (typeof document.startViewTransition === "function") {
+    root.classList.add("is-theme-switching");
+    const transition = document.startViewTransition(apply);
+    Promise.resolve(transition?.finished)
+      .catch(() => {})
+      .finally(() => root.classList.remove("is-theme-switching"));
+    return;
+  }
+
+  clearTimeout(themeFadeTimer);
+  root.classList.add("is-theme-fading");
+  apply();
+  themeFadeTimer = setTimeout(() => root.classList.remove("is-theme-fading"), 260);
 }
 
 function formatTerminalBlock(value, emptyLabel = "(空内容)") {
@@ -1998,8 +2027,7 @@ function bindEvents() {
 
   themeToggle.addEventListener("click", () => {
     const currentTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-    setTheme(currentTheme === "dark" ? "light" : "dark");
-    syncAnswerDrawerBounds();
+    toggleThemeSmoothly(currentTheme === "dark" ? "light" : "dark");
   });
 
   window.addEventListener("resize", syncAnswerDrawerBounds);

@@ -33,10 +33,10 @@
     <noscript>
       <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
     </noscript>
-    <link rel="stylesheet" href="./styles.css?v=0c67feb20cdf" />
-    <script src="./course-data.js?v=0c67feb20cdf" defer></script>
-    <script src="./editor-caret.js?v=0c67feb20cdf" defer></script>
-    <script type="module" src="./app.js?v=0c67feb20cdf"></script>
+    <link rel="stylesheet" href="./styles.css?v=e5e0064484cf" />
+    <script src="./course-data.js?v=e5e0064484cf" defer></script>
+    <script src="./editor-caret.js?v=e5e0064484cf" defer></script>
+    <script type="module" src="./app.js?v=e5e0064484cf"></script>
   </head>
   <body>
     <div class="training-app">
@@ -173,6 +173,7 @@
                 <button class="link-button" id="downloadDraft" type="button">下载本页代码</button>
               </div>
             </div>
+            <button class="link-button reset-chapter" id="resetChapterCode" type="button" hidden>恢复初始代码</button>
             <div class="submit-row">
               <button class="submit-button" id="submitTask" type="button">
                 <span class="button-glyph" aria-hidden="true">✓</span>
@@ -194,9 +195,12 @@
           <strong>参考实现</strong>
           <span>当前章节示例答案</span>
         </div>
-        <button class="square-button compact" id="closeAnswer" type="button" aria-label="隐藏答案" title="隐藏答案">
-          <span class="button-glyph" aria-hidden="true">×</span>
-        </button>
+        <div class="answer-drawer-actions">
+          <button class="soft-button compact" id="copyAnswer" type="button">复制代码</button>
+          <button class="square-button compact" id="closeAnswer" type="button" aria-label="隐藏答案" title="隐藏答案">
+            <span class="button-glyph" aria-hidden="true">×</span>
+          </button>
+        </div>
       </div>
       <div class="answer-drawer-body">
         <div id="answerContent"></div>

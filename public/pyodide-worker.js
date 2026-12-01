@@ -10,14 +10,19 @@ const PYODIDE_BASE = "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/";
 function loadEngine() {
   if (!pyodideReady) {
     pyodideReady = (async () => {
+      postMessage({ type: "status", state: "loading" });
       importScripts(PYODIDE_BASE + "pyodide.js");
       const pyodide = await loadPyodide({ indexURL: PYODIDE_BASE });
       await pyodide.runPythonAsync(`
 import sys, io, os, shutil, traceback
 os.makedirs("/tmp/work", exist_ok=True)
 `);
+      postMessage({ type: "status", state: "ready" });
       return pyodide;
-    })();
+    })().catch((err) => {
+      pyodideReady = null;
+      throw err;
+    });
   }
   return pyodideReady;
 }

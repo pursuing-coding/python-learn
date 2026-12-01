@@ -72,6 +72,8 @@ const mainRunButton = document.querySelector("#runCode");
 const focusRunButton = document.querySelector("#focusRun");
 const focusStop = document.querySelector("#focusStop");
 const clearConsole = document.querySelector("#clearConsole");
+const copyAnswerButton = document.querySelector("#copyAnswer");
+const resetChapterButton = document.querySelector("#resetChapterCode");
 const errorButtons = [document.querySelector("#locateError"), document.querySelector("#focusLocateError")];
 
 const storedProgress = readStoredProgress() ?? emptyProgress();
@@ -399,9 +401,13 @@ function escapeHtml(value) {
 
 function inlineCode(value) {
   let escaped = escapeHtml(value);
-  escaped = escaped.replace(/`([^`]+)`/g, '<span class="code-pill">$1</span>');
+  const inlineTokens = [];
+  escaped = escaped.replace(/`([^`]+)`/g, (_, code) => {
+    inlineTokens.push(`<span class="code-pill">${code}</span>`);
+    return `\x00_${inlineTokens.length - 1}_\x00`;
+  });
   escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong class="prose-bold">$1</strong>');
-  return escaped;
+  return escaped.replace(/\x00_(\d+)_\x00/g, (_, index) => inlineTokens[index]);
 }
 
 function safeExternalUrl(value) {
@@ -421,6 +427,7 @@ function renderMarkdown(markdown) {
   let orderedList = [];
   let blockquote = [];
   let insideCodeBlock = false;
+  let codeBlockLang = "";
   let codeBlockContent = [];
 
   const flushParagraph = () => {
@@ -464,8 +471,13 @@ function renderMarkdown(markdown) {
     if (insideCodeBlock) {
       if (trimmed.startsWith("```")) {
         insideCodeBlock = false;
-        html.push(`<pre><code>${escapeHtml(codeBlockContent.join("\n"))}</code></pre>`);
+        const rawCode = codeBlockContent.join("\n");
+        const isPython = codeBlockLang === "python" || codeBlockLang === "py";
+        const body = isPython ? highlightPython(rawCode) : escapeHtml(rawCode);
+        const cls = isPython ? "code-block is-python" : "code-block is-output";
+        html.push(`<pre class="${cls}"><code>${body}</code></pre>`);
         codeBlockContent = [];
+        codeBlockLang = "";
       } else {
         codeBlockContent.push(line);
       }
@@ -475,6 +487,7 @@ function renderMarkdown(markdown) {
     if (trimmed.startsWith("```")) {
       flushAll();
       insideCodeBlock = true;
+      codeBlockLang = trimmed.slice(3).trim().toLowerCase();
       continue;
     }
 
@@ -585,6 +598,11 @@ function getQuestStates(lesson = getCurrentLesson()) {
   };
 }
 
+function updateResetChapterButton(lesson = getCurrentLesson()) {
+  if (!resetChapterButton) return;
+  resetChapterButton.hidden = codeEditor.value === (lesson.starterCode || "");
+}
+
 // Lightweight per-keystroke refresh: toggles classes on the existing quest
 // nodes instead of rebuilding the whole lesson article.
 function updateQuestChecklist(lesson = getCurrentLesson()) {
@@ -595,6 +613,7 @@ function updateQuestChecklist(lesson = getCurrentLesson()) {
     const mark = item.querySelector(".quest-mark");
     if (mark) mark.textContent = done ? "✓" : "";
   });
+  updateResetChapterButton(lesson);
 }
 
 function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
@@ -656,8 +675,9 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
 function renderAnswerContent(lesson) {
   answerContent.innerHTML = `
     <p>${inlineCode(lesson.hint || "参考下面的写法完成当前章节。")}</p>
-    <pre><code>${escapeHtml(lesson.answerCode || "")}</code></pre>
+    <pre class="code-block is-python"><code>${highlightPython(lesson.answerCode || "")}</code></pre>
   `;
+  if (copyAnswerButton) copyAnswerButton.textContent = "复制代码";
 }
 
 function renderTestCases(lesson = getCurrentLesson()) {
@@ -788,7 +808,7 @@ function syncAnswerDrawerBounds() {
   const lessonRect = lessonColumn.getBoundingClientRect();
   const practiceRect = practiceColumn.getBoundingClientRect();
   const gridRect = document.querySelector(".study-grid").getBoundingClientRect();
-  const left = Math.max(12, gridRect.left);
+  const left = Math.max(10, gridRect.left + 10);
   const safeRight = Math.min(lessonRect.right, practiceRect.left - 8);
   const right = Math.max(12, window.innerWidth - safeRight);
 
@@ -958,6 +978,7 @@ function loadLesson(index, remember = true) {
   renderAnswerContent(lesson);
   renderTestCases(lesson);
   renderDraftRecovery();
+  updateResetChapterButton(lesson);
   consoleOutput.textContent = "";
   runMeta.textContent = draft !== undefined ? "草稿已恢复" : "等待运行";
   runMeta.className = "run-meta";
@@ -1143,15 +1164,17 @@ async function executeLocally(code, stdin, signal) {
 
 let pyodideWorker = null;
 let pyodideReqSeq = 0;
+let pyodideReadyState = "idle";
 
 function resetPyodideWorker() {
+  pyodideReadyState = "idle";
   if (pyodideWorker) {
     pyodideWorker.terminate();
     pyodideWorker = null;
   }
 }
 
-async function executeWithPyodide(code, stdin, signal) {
+async function executeWithPyodide(code, stdin, signal, onStatus) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
       reject(signal.reason || new DOMException("Aborted", "AbortError"));
@@ -1184,13 +1207,20 @@ async function executeWithPyodide(code, stdin, signal) {
       reject(new Error("PYODIDE_INIT_FAILED"));
     };
     const onMessage = ({ data }) => {
-      if (!data || data.id !== id) return;
+      if (!data) return;
+      if (data.type === "status") {
+        pyodideReadyState = data.state || pyodideReadyState;
+        if (onStatus) onStatus(pyodideReadyState);
+        return;
+      }
+      if (data.id !== id) return;
       cleanup();
       if (data.initError) {
         resetPyodideWorker();
         reject(new Error("PYODIDE_INIT_FAILED"));
         return;
       }
+      pyodideReadyState = "ready";
       resolve({
         status: data.status || "success",
         stdout: data.stdout || "",
@@ -1206,6 +1236,19 @@ async function executeWithPyodide(code, stdin, signal) {
   });
 }
 
+async function executeWithJudge0Fallback(code, stdin, parentSignal) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  parentSignal.addEventListener("abort", abort, { once: true });
+  const timeoutId = window.setTimeout(() => controller.abort(), 45_000);
+  try {
+    return await executeWithJudge0(code, stdin, controller.signal);
+  } finally {
+    window.clearTimeout(timeoutId);
+    parentSignal.removeEventListener("abort", abort);
+  }
+}
+
 async function executeCode(code, stdin, run) {
   const mode = run.mode;
   const online = mode === "online";
@@ -1214,19 +1257,40 @@ async function executeCode(code, stdin, run) {
   const abort = () => controller.abort();
   run.controller.signal.addEventListener("abort", abort, { once: true });
   let timedOut = false;
-  const timeoutMs = online ? 45_000 : browser ? 12_000 : 15_000;
-  const timeoutId = window.setTimeout(() => {
+  const coldStart = browser && pyodideReadyState !== "ready";
+  let timeoutMs = online ? 45_000 : coldStart ? 45_000 : browser ? 12_000 : 15_000;
+  let timeoutId = window.setTimeout(() => {
     timedOut = true;
     controller.abort();
   }, timeoutMs);
 
   try {
     if (browser) {
+      const wasCold = pyodideReadyState !== "ready";
       try {
-        return await executeWithPyodide(code, stdin, controller.signal);
+        return await executeWithPyodide(code, stdin, controller.signal, (state) => {
+          if (activeRun !== run) return;
+          if (state === "loading") {
+            runMeta.textContent = "加载环境";
+            runMeta.className = "run-meta";
+            syncFocusOutput();
+          } else if (state === "ready") {
+            window.clearTimeout(timeoutId);
+            timeoutId = window.setTimeout(() => {
+              timedOut = true;
+              controller.abort();
+            }, 15_000);
+            runMeta.textContent = "运行中";
+            runMeta.className = "run-meta";
+            syncFocusOutput();
+          }
+        });
       } catch (err) {
-        if (!run.controller.signal.aborted && !timedOut && err?.message === "PYODIDE_INIT_FAILED") {
-          return await executeWithJudge0(code, stdin, controller.signal);
+        if (!run.controller.signal.aborted && (wasCold || err?.message === "PYODIDE_INIT_FAILED")) {
+          runMeta.textContent = "在线备援运行";
+          runMeta.className = "run-meta";
+          syncFocusOutput();
+          return await executeWithJudge0Fallback(code, stdin, run.controller.signal);
         }
         throw err;
       }
@@ -1348,8 +1412,11 @@ function cancelRun() {
 async function runCode() {
   const run = startRun();
   if (!run) return null;
-  consoleOutput.textContent = "正在运行 Python 代码...";
-  runMeta.textContent = "运行中";
+  const coldPyodide = run.mode === "browser" && pyodideReadyState !== "ready";
+  consoleOutput.textContent = coldPyodide
+    ? "首次加载浏览器 Python (Pyodide) 环境中，请稍候..."
+    : "正在运行 Python 代码...";
+  runMeta.textContent = coldPyodide ? "加载环境" : "运行中";
   runMeta.className = "run-meta";
   syncFocusOutput();
 
@@ -1827,6 +1894,50 @@ function bindEvents() {
   closeAnswer.addEventListener("click", () => {
     setAnswerDrawer(false);
   });
+  if (copyAnswerButton) {
+    let copyTimer = 0;
+    copyAnswerButton.addEventListener("click", async () => {
+      const code = getCurrentLesson().answerCode || "";
+      let copied = false;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(code);
+          copied = true;
+        }
+      } catch {
+        copied = false;
+      }
+      if (!copied) {
+        const helper = document.createElement("textarea");
+        helper.value = code;
+        helper.setAttribute("readonly", "");
+        helper.style.position = "fixed";
+        helper.style.opacity = "0";
+        document.body.append(helper);
+        helper.select();
+        try {
+          copied = document.execCommand("copy");
+        } catch {
+          copied = false;
+        }
+        helper.remove();
+      }
+      copyAnswerButton.textContent = copied ? "已复制 ✓" : "复制失败";
+      window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(() => {
+        copyAnswerButton.textContent = "复制代码";
+      }, 1500);
+    });
+  }
+  if (resetChapterButton) {
+    resetChapterButton.addEventListener("click", () => {
+      const starter = getCurrentLesson().starterCode || "";
+      if (codeEditor.value === starter) return;
+      replaceRange(codeEditor, 0, codeEditor.value.length, starter);
+      flushDraftWrites();
+      updateResetChapterButton();
+    });
+  }
 
   clearConsole.addEventListener("click", () => {
     const stopped = Boolean(activeRun);
@@ -1926,6 +2037,10 @@ function boot() {
 
   completedLessons = normalizeCompletedCount(completedLessons);
   setTheme(readStoredTheme());
+  const shortcutsHint = document.querySelector(".footer-shortcuts");
+  if (shortcutsHint && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)) {
+    shortcutsHint.textContent = "⌘+Enter 运行 · ⌘+/ 注释 · ⌘+S 保存";
+  }
   runnerMode.options[0].disabled = !localRunnerAvailable;
   runnerMode.value = localRunnerAvailable ? "local" : "browser";
   renderProgress();

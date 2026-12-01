@@ -112,7 +112,7 @@ a:hover {
 
 .app-header {
   display: grid;
-  grid-template-columns: 236px minmax(260px, 1fr) auto auto;
+  grid-template-columns: 244px minmax(260px, 1fr) auto auto;
   gap: 12px;
   align-items: center;
   padding: 8px 12px;
@@ -381,7 +381,7 @@ a:hover {
 
 .study-grid {
   display: grid;
-  grid-template-columns: 236px minmax(340px, 0.7fr) minmax(560px, 1.3fr);
+  grid-template-columns: 244px minmax(340px, 0.7fr) minmax(560px, 1.3fr);
   gap: 8px;
   min-height: 0;
   padding: 8px 10px 10px;
@@ -440,10 +440,10 @@ a:hover {
   grid-template-columns: 24px minmax(0, 1fr);
   gap: 8px;
   align-items: center;
-  width: calc(100% - 12px);
-  min-height: 36px;
-  margin: 2px 6px;
-  padding: 6px 8px;
+  width: calc(100% - 10px);
+  min-height: 34px;
+  margin: 2px 4px 2px 6px;
+  padding: 5px 8px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -485,11 +485,11 @@ a:hover {
 .level-item strong {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.34;
   overflow-wrap: anywhere;
 }
 
@@ -552,8 +552,8 @@ a:hover {
 }
 
 *::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 5px;
+  height: 5px;
 }
 
 *::-webkit-scrollbar-track,
@@ -563,7 +563,7 @@ a:hover {
 }
 
 *::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
   background-clip: padding-box;
@@ -903,14 +903,14 @@ a:hover {
 
 .io-grid {
   display: grid;
-  grid-template-columns: minmax(196px, 0.52fr) minmax(0, 1.48fr);
+  grid-template-columns: minmax(216px, 0.58fr) minmax(0, 1.42fr);
   gap: 8px;
   min-width: 0;
   min-height: 0;
 }
 
 .io-grid.has-stdin {
-  grid-template-columns: minmax(236px, 0.78fr) minmax(0, 1.22fr);
+  grid-template-columns: minmax(244px, 0.78fr) minmax(0, 1.22fr);
 }
 
 .editor-panel,
@@ -944,9 +944,9 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 42px;
-  padding: 6px 14px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 5px 12px;
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--panel) 60%, transparent);
   color: var(--muted);
@@ -958,8 +958,13 @@ a:hover {
 .panel-toolbar div {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
+}
+
+.panel-toolbar span,
+.panel-toolbar .link-button {
+  white-space: nowrap;
 }
 
 .editor-panel .panel-toolbar,
@@ -1071,9 +1076,13 @@ a:hover {
   white-space: nowrap;
 }
 
+.input-panel .panel-toolbar,
 .console-panel .panel-toolbar {
-  flex-wrap: wrap;
-  gap: 0 6px;
+  height: 40px;
+  min-height: 40px;
+  flex-wrap: nowrap;
+  padding: 0 12px;
+  gap: 6px;
   white-space: nowrap;
 }
 
@@ -1395,6 +1404,19 @@ a:hover {
   justify-content: space-between;
   gap: 8px 12px;
   min-height: 38px;
+}
+
+.footer-shortcuts {
+  color: var(--faint);
+  font-size: 0.73rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.practice-footer:has(.draft-controls:not(:has(#draftStatus:empty):has(#draftRecovery[hidden]))) .footer-shortcuts {
+  display: none;
 }
 
 .submit-row {
@@ -1728,12 +1750,12 @@ a:hover {
 
 @media (max-width: 1360px) {
   .app-header {
-    grid-template-columns: 216px minmax(220px, 1fr) auto auto;
+    grid-template-columns: 230px minmax(220px, 1fr) auto auto;
     padding: 8px 12px;
   }
 
   .study-grid {
-    grid-template-columns: 216px minmax(270px, 0.68fr) minmax(0, 1.32fr);
+    grid-template-columns: 230px minmax(270px, 0.68fr) minmax(0, 1.32fr);
     gap: 8px;
   }
 
@@ -1969,10 +1991,18 @@ a:hover {
     grid-template-rows: minmax(184px, 23vh) minmax(132px, 24vh);
   }
 
-  .panel-toolbar {
+  .panel-toolbar,
+  .input-panel .panel-toolbar,
+  .console-panel .panel-toolbar {
+    height: auto;
     flex-wrap: wrap;
     gap: 8px;
     min-height: auto;
+    padding: 6px 10px;
+  }
+
+  .footer-shortcuts {
+    display: none;
   }
 
   .panel-toolbar span,

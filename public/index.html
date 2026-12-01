@@ -33,10 +33,10 @@
     <noscript>
       <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
     </noscript>
-    <link rel="stylesheet" href="./styles.css?v=25ce6027d361" />
-    <script src="./course-data.js?v=25ce6027d361" defer></script>
-    <script src="./editor-caret.js?v=25ce6027d361" defer></script>
-    <script type="module" src="./app.js?v=25ce6027d361"></script>
+    <link rel="stylesheet" href="./styles.css?v=0c67feb20cdf" />
+    <script src="./course-data.js?v=0c67feb20cdf" defer></script>
+    <script src="./editor-caret.js?v=0c67feb20cdf" defer></script>
+    <script type="module" src="./app.js?v=0c67feb20cdf"></script>
   </head>
   <body>
     <div class="training-app">
@@ -134,8 +134,8 @@
           <div class="io-grid">
             <div class="input-panel">
               <div class="panel-toolbar">
-                <span><b class="tool-mark" aria-hidden="true">&lt;</b> 标准输入 <em>stdin</em></span>
-                <button class="link-button" id="clearStdin" type="button">清空输入</button>
+                <span><b class="tool-mark" aria-hidden="true">&lt;</b> 输入 <em>stdin</em></span>
+                <button class="link-button" id="clearStdin" type="button" aria-label="清空输入">清空</button>
               </div>
               <div class="case-dock" aria-label="测试用例">
                 <div class="section-heading-row">
@@ -164,6 +164,7 @@
           </div>
 
           <div class="practice-footer">
+            <span class="footer-shortcuts" aria-hidden="true">Ctrl+Enter 运行 · Ctrl+/ 注释 · Ctrl+S 保存</span>
             <div class="draft-controls">
               <span id="draftStatus" role="status"></span>
               <div class="draft-recovery" id="draftRecovery" hidden>

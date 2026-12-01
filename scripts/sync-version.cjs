@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+"use strict";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const { createHash } = require("node:crypto");
+const { readFileSync, writeFileSync } = require("node:fs");
+const { join } = require("node:path");
+
+const root = join(__dirname, "..");
 const htmlPath = join(root, "public", "index.html");
 const html = readFileSync(htmlPath, "utf8");
 const assets = [...html.matchAll(/(?:src|href)="\.\/([\w.-]+\.(?:css|js))(\?v=[0-9a-f]+)?"/g)]

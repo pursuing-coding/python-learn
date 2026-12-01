@@ -14,16 +14,16 @@ window.PY_LESSONS = [
       { title: '官方教程：课前甜点', url: 'https://docs.python.org/zh-cn/3/tutorial/appetite.html' },
       { title: '官方教程：使用解释器', url: 'https://docs.python.org/zh-cn/3/tutorial/interpreter.html' }
     ],
-    tutorial: `### 先让程序说一句话
+    tutorial: `## 先让程序说一句话
 
-把下面两行写进编辑器，点「运行代码」，观察控制台。
+把下面两行写进右侧编辑器，点「运行代码」（或按 \`⌘+Enter\` / \`Ctrl+Enter\`），观察控制台输出。
 
 \`\`\`python
 # 向屏幕问好
 print("你好，Python！")
 \`\`\`
 
-控制台会显示引号里的文字，并自动换行。引号和括号是语法符号，使用英文输入。上面以 \`#\` 开头的一行是注释，留给读代码的人看。
+控制台会显示引号里的文字并自动换行。英文单引号 \`'...'\` 和双引号 \`"..."\` 都可以表示字符串，引号和括号必须用**英文半角输入**。上面以 \`#\` 开头的一行是注释，Python 不会执行它——右侧编辑器里的 \`# TODO:\` 也是注释，你可以直接删掉，或在它下方开始写代码。
 
 ## 实战挑战
 
@@ -33,7 +33,7 @@ print("你好，Python！")
 Hello, Python World!
 \`\`\`
 
-如果运行失败，先检查 \`print\` 是否全小写，再检查引号和括号是否成对。`,
+如果运行失败，先检查 \`print\` 是否全小写，再检查英文引号和括号是否成对。`,
     starterCode: `# TODO: 输出 Hello, Python World!
 `,
     answerCode: `print("Hello, Python World!")
@@ -154,7 +154,7 @@ print(f"{a} + {b} = {a + b}")   # 17 + 5 = 22
 
 ## 实战挑战
 
-在「标准输入」里每行填一个整数，第一行是非负整数 a，第二行是非零整数 b。代码只读值并打印结果。不要给 \`input()\` 写提示语，提示语也会被算进输出。用例按钮可切换整除和负数除数。以 a=17、b=5 为例：
+在右侧「输入（stdin）」框里每行填一个整数，第一行是非负整数 a，第二行是非零整数 b。代码只读值并打印结果。不要给 \`input()\` 写提示语，提示语也会被算进输出。用例按钮可切换整除和负数除数。以 a=17、b=5 为例：
 \`\`\`text
 17 + 5 = 22
 17 // 5 = 3
@@ -209,6 +209,7 @@ word[-2]   # 'o'（倒数第二个）
 word[0:4]   # 'Pyth'
 word[:4]    # 同上，起点省略默认为 0
 word[2:]    # 'thon'，终点省略默认到结尾
+word[::-1]  # 'nohtyP'，步长为 -1 可反转字符串
 \`\`\`
 
 ## 长度与包含判断
@@ -218,7 +219,7 @@ word[2:]    # 'thon'，终点省略默认到结尾
 
 ## 转义字符
 
-在引号内，反斜杠开启**转义**：\`\\n\` 表示换行，\`\\t\` 表示制表符，\`\\"\` 表示引号本身：
+在引号内，反斜杠开启**转义**：\`\\n\` 表示换行，\`\\t\` 表示制表符，\`\\"\` 表示引号本身；若希望反斜杠原样保留（例如路径或第 27 章的正则），可在引号前加 \`r\` 写成原始字符串 \`r"C:\\notes"\`：
 \`\`\`python
 print("第一行\\n第二行")     # 输出两行
 print("他说：\\"你好\\"")     # 输出 他说："你好"
@@ -529,7 +530,11 @@ greet("Ada", "Hello")    # 'Hello, Ada!'
 
 ## 实战挑战
 
-从标准输入读入整数 n，输出 \`1 + 2 + ... + n\` 的和。\`n = 10\` 时应输出 \`55\`；注意 n 为 0 时循环一次都不执行，应返回 0。`,
+从标准输入读入整数 n，输出 \`1 + 2 + ... + n\` 的和。\`n = 10\` 时应输出：
+\`\`\`text
+55
+\`\`\`
+注意 n 为 0 时循环一次都不执行，应返回 0。`,
     starterCode: `def sum_to(n):
     # TODO: 累加 1 到 n 并返回结果
     return 0
@@ -642,6 +647,8 @@ for key, value in counts.items():
 
 **集合（set）** 是无序且元素唯一的容器。把带重复的数据放入集合即可去重，\`len(集合)\` 得到唯一元素个数。集合还支持交集 \`&\`、并集 \`|\`、差集 \`-\` 运算，处理“两组数据的重叠关系”非常方便。
 
+注意新手常踩的坑：单独写 \`{}\` 创建的是**空字典**，建空集合必须用 \`set()\`。
+
 ## 实战挑战
 
 遍历字典 \`{"apple": 3, "banana": 2}\` 输出每一项，再用集合统计 \`{"apple", "banana", "apple", "cherry"}\` 的唯一数量：
@@ -685,7 +692,7 @@ print("unique:", len(fruits))
 - \`text.strip()\`：去掉首尾空白（清洗用户输入必备）。
 - \`text.replace("a", "b")\`：替换子串。
 - \`text.startswith("http")\` / \`text.endswith(".py")\`：前后缀判断。
-- \`sentence.split()\`：按空白拆分成单词列表；\`text.split(",")\` 按指定分隔符拆。
+- \`sentence.split()\`：按任意连续空白拆分并自动去掉首尾空白；\`text.split(",")\` 按指定分隔符拆（注意 \`"a  b".split(" ")\` 会切出空字符串，通常词法切分直接写不带参数的 \`split()\`）。
 - \`",".join(items)\`：用分隔符把列表拼成字符串（与 split 互为逆操作）。
 
 ## f-string 格式化
@@ -869,7 +876,7 @@ print("sorted:", sorted(scores, reverse=True))
       { title: '官方教程：函数定义详解', url: 'https://docs.python.org/zh-cn/3/tutorial/controlflow.html#more-on-defining-functions' },
       { title: '官方指南：排序技术', url: 'https://docs.python.org/zh-cn/3/howto/sorting.html' }
     ],
-    tutorial: `### 可变参数
+    tutorial: `## 可变参数
 
 \`*args\` 把多余的位置参数收进一个元组：
 \`\`\`python
@@ -882,7 +889,7 @@ total(1, 2, 3)  # 6，想传几个传几个
 
 ## lambda 匿名函数
 
-\`lambda 参数: 表达式\` 定义一个没有名字的小函数，适合“只用一次”的场合：
+\`lambda 参数: 表达式\` 定义一个没有名字的单行小函数，适合“只用一次”的场合（以下赋值给 \`double\` 仅作语法演示；按 PEP 8 规范，有名字的函数应直接用 \`def\`，\`lambda\` 留给 \`key=...\` 等内联回调）：
 \`\`\`python
 double = lambda x: x * 2
 double(5)   # 10
@@ -938,7 +945,7 @@ print(double(5))
       { title: '官方教程：作用域和命名空间', url: 'https://docs.python.org/zh-cn/3/tutorial/classes.html#python-scopes-and-namespaces' },
       { title: '官方参考：命名与绑定', url: 'https://docs.python.org/zh-cn/3/reference/executionmodel.html#naming-and-binding' }
     ],
-    tutorial: `### 变量的查找顺序（LEGB）
+    tutorial: `## 变量的查找顺序（LEGB）
 
 Python 查找一个名字时按 **L**ocal（函数内）→ **E**nclosing（外层函数）→ **G**lobal（模块级）→ **B**uiltin（内建）的顺序。函数内赋值默认创建**局部变量**，不会影响外面的同名变量。
 
@@ -970,6 +977,11 @@ def factorial(n):
     return n * factorial(n - 1)
 \`\`\`
 \`factorial(5)\` 展开为 \`5 * 4 * 3 * 2 * 1 = 120\`。凡是“问题可以拆成同构的小问题”的场景（目录树遍历、嵌套数据处理）都适合递归。
+
+## 常见坑
+
+- 没写 \`nonlocal\`（或修改全局变量没写 \`global\`）却写了 \`count += 1\`，会报 \`UnboundLocalError\`。
+- 递归缺少终止条件或规模未减小，会超出最大调用栈深度并抛出 \`RecursionError\`。
 
 ## 实战挑战
 
@@ -1060,7 +1072,11 @@ def safe_div(a, b):
 
 ## 实战挑战
 
-从标准输入读入两行整数。输入缺行或不能转成整数，输出 \`invalid input\`。读入成功后，除数为 0 时输出 \`cannot divide by zero\`，其余情况输出算式 \`a / b = 结果\`。
+从标准输入读入两行整数。输入缺行或不能转成整数，输出 \`invalid input\`。读入成功后，除数为 0 时输出 \`cannot divide by zero\`，其余情况输出算式 \`a / b = 结果\`：
+\`\`\`text
+10 / 2 = 5.0
+\`\`\`
+（除零时输出 \`cannot divide by zero\`，非整数或缺行输入输出 \`invalid input\`。）
 
 \`input()\` 没有更多行时会抛 \`EOFError\`，\`int()\` 转换失败会抛 \`ValueError\`。把读取步骤放进自己的 \`try\` 块，除法留到读取成功后的 \`else\` 里。`,
     starterCode: `def safe_div(a, b):
@@ -1210,7 +1226,7 @@ class Person:
 
 - \`__init__\` 初始化新实例，通常在这里给实例属性设定初始值。
 - 第一个参数 \`self\` 指向实例本身，Python 会自动传入。
-- \`self.name = name\`：把参数保存为**实例属性**，之后所有方法都能读写。
+- \`self.name = name\`：把参数保存为**实例属性**，之后所有方法都能读写；如果在 \`__init__\` 里漏掉 \`self.\` 只写 \`name = name\`，那只是个局部变量，构造一结束就销毁了。
 - 方法就是定义在类里、第一个参数为 \`self\` 的函数。
 
 ## 使用类
@@ -1589,7 +1605,7 @@ def add(a, b):
 
 1. \`@logged\` 只是语法糖，完全等价于 \`add = logged(add)\`。
 2. \`logged\` 返回的 \`wrapper\` 是一个**闭包**（第 15 章！），记住了原来的 \`func\`。
-3. 之后每次调用 \`add(3, 4)\`，实际执行的是 \`wrapper\`：先打日志，再转调原函数并返回其结果。
+3. 之后每次调用 \`add(3, 4)\`，实际执行的是 \`wrapper\`：先打日志，再转调原函数并返回其结果（新手最常漏写 \`return\`，会导致装饰后的函数总是静默返回 \`None\`）。
 4. \`*args, **kwargs\`（第 14 章！）让 wrapper 能包装**任意签名**的函数。
 
 ## 为什么要 functools.wraps
@@ -1732,7 +1748,7 @@ Path("data") / "config.json"      # 用 / 拼接子路径，跨平台安全
 path.write_text("hello file\\nsecond line\\n", encoding="utf-8")
 content = path.read_text(encoding="utf-8")
 \`\`\`
-**永远显式指定 \`encoding="utf-8"\`**——不同操作系统默认编码不同，不写编码是中文乱码问题的头号来源。
+**永远显式指定 \`encoding="utf-8"\`**——不同操作系统默认编码不同，不写编码是中文乱码问题的头号来源。在浏览器 Pyodide 模式下，读写会在内存虚拟工作目录中隔离完成，不会改动本地磁盘文件，与本地 Python 行为一致。
 
 ## 逐行处理
 
@@ -1789,7 +1805,8 @@ print("exists:", path.exists())
     hint: 'json.dumps(user, ensure_ascii=False) 序列化；json.loads(文本) 得到字典后按键取值；sorted(data.keys()) 输出有序键列表。',
     expectedOutput: '{"name": "Ada", "age": 18, "tags": ["dev", "python"]}\nBob 20\nkeys: [\'age\', \'name\']',
     sources: [
-      { title: '官方文档：json 模块', url: 'https://docs.python.org/zh-cn/3/library/json.html' }
+      { title: '官方文档：json 模块', url: 'https://docs.python.org/zh-cn/3/library/json.html' },
+      { title: '官方教程：使用 json 保存结构化数据', url: 'https://docs.python.org/zh-cn/3/tutorial/inputoutput.html#saving-structured-data-with-json' }
     ],
     tutorial: `**JSON** 是互联网数据交换的通用格式——调 API、存配置、前后端通信全用它。Python 字典与 JSON 天生一一对应，标准库 \`json\` 模块负责互转。
 
@@ -1811,6 +1828,7 @@ text = json.dumps(user, ensure_ascii=False)
 data = json.loads('{"name": "Bob", "age": 20}')
 data["name"]    # 'Bob'，解析结果就是普通字典
 \`\`\`
+注意 JSON 规范要求对象键和字符串**必须用双引号** \`"..."\`（所以外层用单引号包住 JSON 文本），单引号会触发 \`JSONDecodeError\`。
 
 ## 类型对应关系
 
@@ -1889,7 +1907,7 @@ deadline = release + timedelta(days=30)   # 2026-01-31
 
 ## 实战挑战
 
-用 \`weekday()\` 取星期索引（周一为 0），再从英文星期名元组取值，避免系统语言影响判题。对 2026 年 1 月 1 日，输出 ISO 日期、英文星期、30 天后的截止日，以及 9:30：
+用 \`weekday()\` 取星期索引（周一为 0），配合英文星期名元组 \`("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")\` 取值，避免不同系统区域的 \`%A\` 输出差异影响判题。对 2026 年 1 月 1 日，输出 ISO 日期、英文星期、30 天后的截止日，以及 9:30：
 \`\`\`text
 2026-01-01
 weekday: Thursday
@@ -1902,7 +1920,7 @@ release = date(2026, 1, 1)
 
 # TODO: 输出 release 的 ISO 格式（直接 print 即可）
 
-# TODO: 输出 "weekday: <英文星期名>"（strftime 的 %A）
+# TODO: 用 weekday() 与英文星期名元组输出 "weekday: <英文星期名>"
 
 # TODO: 输出 "deadline: <30 天后的日期>"
 
@@ -2090,7 +2108,13 @@ assert slugify("  A   B  ") == "a-b"
 assert slugify("    ") == ""
 \`\`\`
 
-条件不成立时会抛 \`AssertionError\`。这三条分别覆盖正常输入、连续空白和全空白。如果直接用 \`replace(" ", "-")\`，第二条会出现多余的连字符。用不带参数的 \`split()\` 切词，连续空白会当作一个分隔。
+条件不成立时会抛 \`AssertionError\`，让你在第一时间定位到失效的分支。这三条分别覆盖**正常输入**、**连续空白**和**全空白边界**。如果直接用 \`replace(" ", "-")\`，第二条会出现多余的连字符；用不带参数的 \`split()\` 切词，连续空白会当作一个分隔。
+
+## assert 语法与边界思维
+
+- 完整形式可附带说明：\`assert 条件, "出错说明"\`，失败时把上下文打进异常消息。
+- 写自检测试时习惯覆盖三类用例：**典型输入**、**边界/空白/极值**、**空值或特殊字符**。
+- 测试函数 \`run_tests()\` 放在主程序前先自检一遍，能避免把明显 bug 带进交互阶段。
 
 ## 实战挑战
 
@@ -2220,12 +2244,12 @@ for word, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
 
 - \`add <内容>\`：添加待办，回应 \`added: <内容>\`。
 - \`done <序号>\`：把第 n 项标记完成，回应 \`done: <内容>\`。
-- \`list\`：逐行输出 \`[x] 1. 内容\`（完成）或 \`[ ] 2. 内容\`（未完成）。清单为空时输出 \`empty\`。
+- \`list\`：逐行输出 \`[x] 1. 内容\`（完成）或 \`[ ] 2. 内容\`（未完成）。清单为空时输出 \`empty\`；\`list\` 不带额外参数（若附带参数视为 \`error: invalid command\`）。
 - 跳过空白行。添加空内容时输出 \`error: missing task\`；序号缺失、不是整数或越界时输出 \`error: invalid index\`；其他无效命令输出 \`error: invalid command\`，继续处理下一行。
 
 ## 关键技巧
 
-**一次读入所有行**（比循环 input() 更好处理结尾）：
+**一次读入所有输入行**（既可像右侧初始代码那样直接 \`for line in sys.stdin:\`，也可用 \`sys.stdin.read().splitlines()\`；若需同时去掉末尾换行与多余空格，记得配合 \`.strip()\`）：
 \`\`\`python
 import sys
 for line in sys.stdin.read().splitlines():
@@ -2454,8 +2478,16 @@ def withdraw(self, amount):
 
 主循环接受 \`deposit n\`、\`withdraw n\`、\`balance\`、\`history\`，跳过空行。前两种必须恰好带一个整数，否则输出 \`error: amount must be an integer\`。后两种不带参数，空流水输出 \`history: empty\`。其余命令输出 \`error: invalid command\`。
 
-把每条命令放进独立的 \`try/except\`，报错后仍继续处理后面的命令。
+把金额参数校验抽成辅助函数 \`parse_amount(parts)\`，再把每条命令放进独立的 \`try/except\`，报错后仍继续处理后面的命令。
 \`\`\`python
+def parse_amount(parts):
+    if len(parts) == 2:
+        try:
+            return int(parts[1])
+        except ValueError:
+            pass
+    raise ValueError("amount must be an integer")
+
 try:
     if command == "deposit":
         amount = parse_amount(parts)
@@ -2508,7 +2540,7 @@ for line in sys.stdin.read().splitlines():
     if not parts:
         continue
     command = parts[0]
-    # TODO: 在 try/except 中处理四种命令，先检查参数，再更新账户
+    # TODO: 在 try/except 中用辅助校验（如 parse_amount）检查参数，再处理四种命令
 `,
     answerCode: `import sys
 

@@ -475,7 +475,12 @@ function renderMarkdown(markdown) {
         const isPython = codeBlockLang === "python" || codeBlockLang === "py";
         const body = isPython ? highlightPython(rawCode) : escapeHtml(rawCode);
         const cls = isPython ? "code-block is-python" : "code-block is-output";
-        html.push(`<pre class="${cls}"><code>${body}</code></pre>`);
+        const pre = `<pre class="${cls}"><code>${body}</code></pre>`;
+        html.push(
+          isPython
+            ? `<div class="code-example"><button type="button" class="copy-snippet-btn" aria-label="复制示例代码">复制</button>${pre}</div>`
+            : pre
+        );
         codeBlockContent = [];
         codeBlockLang = "";
       } else {
@@ -1477,7 +1482,7 @@ async function runCode() {
         consoleOutput.textContent += `\n[测试用例通过: ${selected.title}]`;
       } else {
         passedIds.delete(selected.id);
-        consoleOutput.textContent += `\n[输出未匹配预期]\n预期输出:\n${formatTerminalBlock(selected.expectedOutput, "(空输出)")}\n实际输出:\n${formatTerminalBlock(result.stdout, "(空输出)")}\n[排查提示]: ${check.detail}\n[本章提示]: ${lesson.hint}`;
+        consoleOutput.textContent += `\n[输出未匹配预期]\n预期输出:\n${formatTerminalBlock(selected.expectedOutput, "(空输出)")}\n实际输出:\n${formatTerminalBlock(result.stdout, "(空输出)")}\n[排查提示]: ${check.detail}${selected.note ? `\n[用例说明]: ${selected.note}` : ""}\n[本章提示]: ${lesson.hint}`;
         runMeta.textContent = "输出不匹配";
         runMeta.className = "run-meta status-warn";
       }
@@ -1564,6 +1569,7 @@ async function runAllTests() {
           `预期输出:\n${formatTerminalBlock(testCase.expectedOutput, "(空输出)")}`,
           `实际输出:\n${formatTerminalBlock(result.stdout, "(空输出)")}`,
           `[排查提示]: ${check.detail}`,
+          ...(testCase.note ? [`[用例说明]: ${testCase.note}`] : []),
           `[本章提示]: ${lesson.hint}`
         );
       }
@@ -2028,6 +2034,41 @@ function bindEvents() {
   themeToggle.addEventListener("click", () => {
     const currentTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     toggleThemeSmoothly(currentTheme === "dark" ? "light" : "dark");
+  });
+
+  lessonArticle.addEventListener("click", async (event) => {
+    const button = event.target.closest(".copy-snippet-btn");
+    if (!button) return;
+    const codeText = button.closest(".code-example")?.querySelector("code")?.textContent || "";
+    if (!codeText) return;
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(codeText);
+        copied = true;
+      }
+    } catch {}
+    if (!copied) {
+      const ta = document.createElement("textarea");
+      ta.value = codeText;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        copied = document.execCommand("copy");
+      } catch {}
+      document.body.removeChild(ta);
+    }
+    if (!copied) return;
+    button.textContent = "已复制";
+    button.classList.add("is-copied");
+    clearTimeout(button._copyTimer);
+    button._copyTimer = setTimeout(() => {
+      button.textContent = "复制";
+      button.classList.remove("is-copied");
+    }, 1500);
   });
 
   window.addEventListener("resize", syncAnswerDrawerBounds);

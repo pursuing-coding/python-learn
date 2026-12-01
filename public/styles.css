@@ -827,6 +827,58 @@ a:hover {
   overflow-x: auto;
 }
 
+.code-example {
+  position: relative;
+  margin: 14px 0;
+}
+
+.code-example pre {
+  margin: 0;
+  padding-right: 54px;
+}
+
+.copy-snippet-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--page) 92%, transparent);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 150ms ease, color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.code-example:hover .copy-snippet-btn,
+.code-example:focus-within .copy-snippet-btn,
+.copy-snippet-btn.is-copied {
+  opacity: 1;
+}
+
+.copy-snippet-btn:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: var(--page);
+}
+
+.copy-snippet-btn.is-copied {
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 35%, var(--line));
+}
+
+@media (hover: none) {
+  .copy-snippet-btn {
+    opacity: 0.85;
+  }
+}
+
 :root[data-theme="dark"] .prose pre,
 :root[data-theme="dark"] .answer-drawer-body pre {
   background: var(--surface);

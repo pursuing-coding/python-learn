@@ -1318,8 +1318,6 @@ a:hover {
   border: 1px solid var(--line);
   white-space: nowrap;
 }
-  backdrop-filter: blur(4px);
-}
 
 .section-heading-row {
   display: flex;
@@ -1416,6 +1414,10 @@ a:hover {
   min-width: 0;
   color: var(--muted);
   font-size: 0.74rem;
+}
+
+.draft-controls:has(#draftStatus:empty):has(#draftRecovery[hidden]) {
+  display: none;
 }
 
 .draft-recovery select {
@@ -1941,7 +1943,7 @@ a:hover {
   }
 
   .study-grid {
-    padding: 8px;
+    padding: 8px 8px 16px;
   }
 
   .lesson-article {
@@ -1984,18 +1986,31 @@ a:hover {
   }
 
   .practice-footer {
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    min-height: 0;
   }
 
   .submit-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
     width: 100%;
     margin-left: 0;
   }
 
-  .submit-button,
+  .submit-row:has(.next-button[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .submit-button {
+    width: 100%;
+    min-width: 0;
+  }
+
   .next-button {
-    flex: 1 1 0;
+    width: auto;
   }
 
   .code-surface {

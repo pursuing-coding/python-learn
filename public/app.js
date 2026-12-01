@@ -4,11 +4,11 @@ import { isDraftCopy, readDraftCopies, readDraftJournal, recoveryKeys, writeDraf
 const lessons = Array.isArray(window.PY_LESSONS) ? window.PY_LESSONS : [];
 const totalLessons = lessons.length;
 const groupDefinitions = [
-  { title: "Level 1: 语言基础 (Foundation)", start: 0, end: 8 },
-  { title: "Level 2: 数据结构与核心 (Core)", start: 8, end: 15 },
-  { title: "Level 3: 面向对象与模块 (Object)", start: 15, end: 22 },
-  { title: "Level 4: 标准库实战 (Stdlib)", start: 22, end: 29 },
-  { title: "Level 5: 综合项目 (Capstone)", start: 29, end: 33 }
+  { title: "阶段 1 · 语言基础", start: 0, end: 8 },
+  { title: "阶段 2 · 数据结构与核心", start: 8, end: 15 },
+  { title: "阶段 3 · 面向对象与模块", start: 15, end: 22 },
+  { title: "阶段 4 · 标准库实战", start: 22, end: 29 },
+  { title: "阶段 5 · 综合项目", start: 29, end: 33 }
 ];
 const courseGroups = groupDefinitions
   .map((group) => ({ ...group, lessons: lessons.slice(group.start, group.end) }))
@@ -555,7 +555,6 @@ function renderLevels() {
                   <span class="lesson-index">${String(itemIndex + 1).padStart(2, "0")}</span>
                   <span class="level-copy">
                     <strong>${escapeHtml(lesson.title)}</strong>
-                    <span class="level-subtitle">${escapeHtml(lesson.difficulty)} · ${lesson.estimatedMinutes} 分钟</span>
                   </span>
                   <span class="lesson-status">${isCompleted ? "完成" : isLocked ? "锁定" : "解锁"}</span>
                 </button>
@@ -620,12 +619,8 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
 
   lessonArticle.innerHTML = `
     <div class="lesson-facts">
-      <span class="fact-item">第 ${displayIndex + 1}/${totalLessons} 章</span>
-      <span class="fact-item fact-difficulty difficulty-${lesson.difficulty === '基础' ? 'basic' : (lesson.difficulty === '进阶' ? 'medium' : 'hard')}">
-        <span class="difficulty-dot"></span>${escapeHtml(lesson.difficulty)}
-      </span>
-      <span class="fact-item">${lesson.estimatedMinutes} 分钟</span>
-      <span class="fact-item fact-status ${passedCount === testCases.length ? 'all-passed' : ''}" id="lessonTestStatus">
+      <span class="fact-chapter">第 ${displayIndex + 1} / ${totalLessons} 章</span>
+      <span class="fact-status ${passedCount === testCases.length ? "all-passed" : ""}" id="lessonTestStatus">
         ${passedCount}/${testCases.length} 测试通过
       </span>
     </div>
@@ -678,6 +673,11 @@ function renderTestCases(lesson = getCurrentLesson()) {
   const hasCustomCases = !!(lesson.testCases && lesson.testCases.length > 0);
   if (caseDock) {
     caseDock.style.display = hasCustomCases ? "" : "none";
+  }
+  const ioGrid = document.querySelector(".io-grid");
+  if (ioGrid) {
+    const needsStdin = testCases.some((tc) => Boolean(tc.stdin && tc.stdin.trim())) || testCases.length > 1;
+    ioGrid.classList.toggle("has-stdin", needsStdin);
   }
 
   testSummary.textContent = `${passedCount}/${testCases.length} 通过`;

@@ -33,10 +33,10 @@
     <noscript>
       <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
     </noscript>
-    <link rel="stylesheet" href="./styles.css?v=c0d1896be288" />
-    <script src="./course-data.js?v=c0d1896be288" defer></script>
-    <script src="./editor-caret.js?v=c0d1896be288" defer></script>
-    <script type="module" src="./app.js?v=c0d1896be288"></script>
+    <link rel="stylesheet" href="./styles.css?v=915b21e5da35" />
+    <script src="./course-data.js?v=915b21e5da35" defer></script>
+    <script src="./editor-caret.js?v=915b21e5da35" defer></script>
+    <script type="module" src="./app.js?v=915b21e5da35"></script>
   </head>
   <body>
     <div class="training-app">
@@ -154,32 +154,34 @@
               <div class="panel-toolbar">
                 <span><b class="tool-mark" aria-hidden="true">$_</b> 控制台</span>
                 <div class="console-actions">
+                  <span id="runMeta" class="run-meta" role="status">等待运行</span>
                   <button class="link-button error-location" id="locateError" type="button" hidden></button>
                   <button class="link-button" id="clearConsole" type="button" aria-label="清空控制台">清空</button>
                 </div>
               </div>
               <pre id="consoleOutput"></pre>
-              <span id="runMeta" class="run-meta" role="status">等待运行</span>
             </div>
           </div>
 
-          <div class="draft-controls">
-            <span id="draftStatus" role="status"></span>
-            <div class="draft-recovery" id="draftRecovery" hidden>
-              <select id="draftVersions" aria-label="本章可恢复的草稿版本" hidden></select>
-              <button class="link-button" id="restoreDraft" type="button" hidden>载入版本</button>
-              <button class="link-button" id="downloadDraft" type="button">下载本页代码</button>
+          <div class="practice-footer">
+            <div class="draft-controls">
+              <span id="draftStatus" role="status"></span>
+              <div class="draft-recovery" id="draftRecovery" hidden>
+                <select id="draftVersions" aria-label="本章可恢复的草稿版本" hidden></select>
+                <button class="link-button" id="restoreDraft" type="button" hidden>载入版本</button>
+                <button class="link-button" id="downloadDraft" type="button">下载本页代码</button>
+              </div>
             </div>
-          </div>
-          <div class="submit-row">
-            <button class="submit-button" id="submitTask" type="button">
-              <span class="button-glyph" aria-hidden="true">✓</span>
-              提交验证
-            </button>
-            <button class="next-button" id="nextLesson" type="button" hidden disabled>
-              <span class="button-glyph" aria-hidden="true">→</span>
-              下一章
-            </button>
+            <div class="submit-row">
+              <button class="submit-button" id="submitTask" type="button">
+                <span class="button-glyph" aria-hidden="true">✓</span>
+                提交验证
+              </button>
+              <button class="next-button" id="nextLesson" type="button" hidden disabled>
+                <span class="button-glyph" aria-hidden="true">→</span>
+                下一章
+              </button>
+            </div>
           </div>
         </section>
       </div>

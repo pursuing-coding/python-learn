@@ -461,7 +461,7 @@ a:hover {
 .focus-console,
 .focus-body .code-surface {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: var(--shadow-card);
   transition: border-color 150ms ease;
 }
@@ -839,13 +839,13 @@ a:hover {
 
 .copy-snippet-btn {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 4px;
+  right: 4px;
   z-index: 2;
   height: 24px;
   padding: 0 8px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 5px;
   background: color-mix(in srgb, var(--page) 92%, transparent);
   color: var(--muted);
   font-size: 0.7rem;
@@ -1035,7 +1035,7 @@ a:hover {
   gap: 10px;
   min-width: 0;
   min-height: 0;
-  padding: 12px 14px;
+  padding: 12px;
   border: 0;
   border-radius: 0;
   background: var(--surface);
@@ -1087,8 +1087,8 @@ a:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 38px;
-  padding: 4px 12px;
+  min-height: 41px;
+  padding: 6px 6px 6px 14px;
   border-bottom: 1px solid var(--hairline);
   background: transparent;
   color: var(--muted);
@@ -1112,6 +1112,7 @@ a:hover {
 .editor-panel .panel-toolbar,
 .panel-toolbar .editor-actions {
   flex-wrap: wrap;
+  gap: 6px;
 }
 
 .panel-toolbar em {
@@ -1224,7 +1225,7 @@ a:hover {
   height: 38px;
   min-height: 38px;
   flex-wrap: nowrap;
-  padding: 0 12px;
+  padding: 0 8px 0 14px;
   gap: 6px;
   white-space: nowrap;
 }
@@ -1827,7 +1828,7 @@ a:hover {
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  padding: 12px 20px;
+  padding: 12px 14px 12px 20px;
   border-bottom: 1px solid var(--hairline);
   background: var(--page);
 }
@@ -1901,7 +1902,7 @@ a:hover {
   overflow: hidden;
   background: var(--code-bg);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
 }
 
 .focus-console-title {
@@ -2221,6 +2222,10 @@ a:hover {
     gap: 8px;
     min-height: auto;
     padding: 6px 10px;
+  }
+
+  .editor-panel .panel-toolbar {
+    padding: 6px 6px 6px 10px;
   }
 
   .footer-shortcuts {

@@ -285,8 +285,9 @@ a:hover {
   transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
 }
 
-.runner-picker:hover {
+.runner-picker:hover:has(select:enabled) {
   border-color: var(--line-strong);
+  background: var(--panel);
 }
 
 .runner-picker select {
@@ -307,18 +308,15 @@ a:hover {
   color: var(--text);
 }
 
-.runner-picker select:focus {
-  outline: none;
-}
-
+.runner-picker select:focus,
 .runner-picker select:enabled:focus-visible {
   outline: none;
   border-radius: 999px;
 }
 
-.runner-picker:has(select:enabled:focus-visible) {
+html.is-keyboard-nav .runner-picker:has(select:enabled:focus-visible) {
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--brand) 24%, transparent);
 }
 
 .runner-picker select:disabled {
@@ -434,13 +432,31 @@ a:hover {
   transform: rotate(-12deg) scale(1.06);
 }
 
-.square-button:focus-visible,
-.soft-button:focus-visible,
-.run-button:focus-visible,
-.submit-button:focus-visible,
-.next-button:focus-visible,
-.level-item:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--brand) 75%, transparent);
+.lesson-article h1:focus,
+.practice-column:focus,
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+html:not(.is-keyboard-nav) button:focus,
+html:not(.is-keyboard-nav) a:focus,
+html:not(.is-keyboard-nav) select:focus {
+  outline: none;
+}
+
+html.is-keyboard-nav .square-button:focus-visible,
+html.is-keyboard-nav .soft-button:focus-visible,
+html.is-keyboard-nav .run-button:focus-visible,
+html.is-keyboard-nav .submit-button:focus-visible,
+html.is-keyboard-nav .next-button:focus-visible,
+html.is-keyboard-nav .level-item:focus-visible,
+html.is-keyboard-nav .test-case-list button:focus-visible,
+html.is-keyboard-nav .link-button:focus-visible,
+html.is-keyboard-nav .copy-snippet-btn:focus-visible,
+html.is-keyboard-nav .chapter-toggle:focus-visible,
+html.is-keyboard-nav .source-box a:focus-visible,
+html.is-keyboard-nav .project-download a:focus-visible,
+html.is-keyboard-nav .practice-jump:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand) 72%, transparent);
   outline-offset: 2px;
 }
 
@@ -837,7 +853,6 @@ a:hover {
 
 .code-example pre {
   margin: 0;
-  padding-right: 54px;
 }
 
 .copy-snippet-btn {
@@ -850,6 +865,8 @@ a:hover {
   border: 1px solid var(--line);
   border-radius: 5px;
   background: color-mix(in srgb, var(--page) 92%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: var(--muted);
   font-size: 0.7rem;
   font-weight: 500;
@@ -1270,9 +1287,10 @@ a:hover {
 
 .input-panel .stdin-surface { grid-row: 3; }
 
-.editor-panel:focus-within,
-.input-panel:focus-within {
-  border-color: color-mix(in srgb, var(--brand) 38%, var(--line));
+.editor-panel:has(#codeEditor:focus),
+.input-panel:has(#stdinInput:focus) {
+  border-color: color-mix(in srgb, var(--brand) 42%, var(--line));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 10%, transparent), var(--shadow-card);
 }
 
 .stdin-surface textarea,
@@ -1621,6 +1639,16 @@ a:hover {
   background: var(--panel);
   color: var(--text);
   font: inherit;
+}
+
+.draft-recovery select:focus,
+.draft-recovery select:focus-visible {
+  outline: none;
+}
+
+html.is-keyboard-nav .draft-recovery select:focus-visible {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--brand) 24%, transparent);
 }
 
 #draftStatus {

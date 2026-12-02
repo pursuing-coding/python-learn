@@ -1927,6 +1927,16 @@ function moveTextSurface(textarea, surface, parent, before = null) {
 }
 
 function bindEvents() {
+  const navKeys = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "Escape", "F6"]);
+  document.addEventListener("keydown", (event) => {
+    if (!event.isComposing && event.keyCode !== 229 && navKeys.has(event.key)) {
+      document.documentElement.classList.add("is-keyboard-nav");
+    }
+  }, true);
+  document.addEventListener("pointerdown", () => {
+    document.documentElement.classList.remove("is-keyboard-nav");
+  }, true);
+
   toggleChapters.addEventListener("click", () => {
     const expanded = toggleChapters.getAttribute("aria-expanded") !== "true";
     toggleChapters.setAttribute("aria-expanded", String(expanded));
@@ -1962,6 +1972,11 @@ function bindEvents() {
   document.querySelector("#submitTask").addEventListener("click", runAllTests);
 
   codeEditor.addEventListener("input", saveCurrentDraft);
+  draftVersions.addEventListener("change", () => {
+    if (!document.documentElement.classList.contains("is-keyboard-nav")) {
+      draftVersions.blur();
+    }
+  });
   restoreDraft.addEventListener("click", () => {
     const version = recoverySources[Number(draftVersions.value)];
     const key = getLessonKey(getCurrentLesson());
@@ -2148,6 +2163,9 @@ function bindEvents() {
     }
     if (runnerMode.value === "browser" && pyodideReadyState === "idle") {
       warmupPyodide();
+    }
+    if (!document.documentElement.classList.contains("is-keyboard-nav")) {
+      runnerMode.blur();
     }
   });
 

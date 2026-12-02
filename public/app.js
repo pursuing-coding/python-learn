@@ -1025,7 +1025,7 @@ function loadLesson(index, remember = true) {
   renderLevels();
   const sidebar = levelList?.parentElement;
   const activeLevel = levelList?.querySelector(".level-item.is-active");
-  if (sidebar && activeLevel && sidebar.scrollHeight > sidebar.clientHeight) {
+  if (!toggleChapters.offsetWidth && sidebar && activeLevel && sidebar.scrollHeight > sidebar.clientHeight) {
     const sbRect = sidebar.getBoundingClientRect();
     const itemRect = activeLevel.getBoundingClientRect();
     const relTop = itemRect.top - sbRect.top + sidebar.scrollTop;
@@ -1943,7 +1943,7 @@ function bindEvents() {
     if (toggleChapters.offsetWidth) {
       toggleChapters.setAttribute("aria-expanded", "false");
     }
-    lessonArticle.querySelector("h1").focus();
+    lessonArticle.querySelector("h1").focus({ preventScroll: true });
   });
 
   testCaseList.addEventListener("click", (event) => {
@@ -2115,7 +2115,7 @@ function bindEvents() {
     const lessonIndex = Number(nextLessonButton.dataset.lessonIndex || -1);
     if (Number.isInteger(lessonIndex) && lessonIndex >= 0 && !isLessonLocked(lessonIndex)) {
       loadLesson(lessonIndex);
-      lessonArticle.querySelector("h1").focus();
+      lessonArticle.querySelector("h1").focus({ preventScroll: true });
     }
   });
 

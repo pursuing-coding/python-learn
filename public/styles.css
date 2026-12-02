@@ -278,7 +278,7 @@ a:hover {
   height: 30px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--panel-soft);
+  background: var(--panel);
   color: var(--text);
   font-size: 0.75rem;
   flex-shrink: 0;
@@ -287,7 +287,7 @@ a:hover {
 
 .runner-picker:hover:has(select:enabled) {
   border-color: var(--line-strong);
-  background: var(--panel);
+  background: var(--panel-soft);
 }
 
 .runner-picker select {
@@ -1639,6 +1639,12 @@ html.is-keyboard-nav .practice-jump:focus-visible {
   background: var(--panel);
   color: var(--text);
   font: inherit;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.draft-recovery select:hover {
+  border-color: var(--line-strong);
+  background: var(--panel-soft);
 }
 
 .draft-recovery select:focus,

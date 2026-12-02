@@ -60,7 +60,11 @@ const focusRunMeta = document.querySelector("#focusRunMeta");
 const nextLessonButton = document.querySelector("#nextLesson");
 const testCaseList = document.querySelector("#testCaseList");
 const testSummary = document.querySelector("#testSummary");
+const runnerPicker = document.querySelector("#runnerPicker");
 const runnerMode = document.querySelector("#runnerMode");
+const runnerTrigger = document.querySelector("#runnerTrigger");
+const runnerLabel = document.querySelector("#runnerLabel");
+const runnerMenu = document.querySelector("#runnerMenu");
 const draftStatus = document.querySelector("#draftStatus");
 const draftRecovery = document.querySelector("#draftRecovery");
 const draftVersions = document.querySelector("#draftVersions");
@@ -1484,9 +1488,10 @@ function syncFocusOutput() {
 }
 
 function setRunControls(running) {
-  document.querySelectorAll("#runCode, #submitTask, #focusRun, #runnerMode").forEach((control) => {
+  document.querySelectorAll("#runCode, #submitTask, #focusRun, #runnerMode, #runnerTrigger").forEach((control) => {
     control.disabled = running;
   });
+  if (running) setRunnerMenuOpen(false);
   clearConsole.textContent = running ? "停止运行" : "清空";
   clearConsole.setAttribute("aria-label", running ? "停止运行" : "清空控制台");
   focusStop.hidden = !running;
@@ -1926,6 +1931,36 @@ function moveTextSurface(textarea, surface, parent, before = null) {
   textarea.scrollLeft = scrollLeft;
 }
 
+function syncRunnerUI() {
+  if (!runnerMode || !runnerLabel || !runnerMenu) return;
+  const activeOption = Array.from(runnerMode.options).find((opt) => opt.value === runnerMode.value) || runnerMode.options[0];
+  runnerLabel.textContent = activeOption ? activeOption.textContent : "本地 Python";
+  const localHint = runnerMenu.querySelector("[data-local-hint]");
+  if (localHint) {
+    localHint.textContent = localRunnerAvailable ? "本机解释器 · 毫秒级响应" : "需本地运行 npm start";
+  }
+  runnerMenu.querySelectorAll(".runner-option").forEach((option) => {
+    const value = option.dataset.value;
+    const isLocal = value === "local";
+    const disabled = isLocal && !localRunnerAvailable;
+    const selected = value === runnerMode.value;
+    option.disabled = disabled;
+    option.classList.toggle("is-selected", selected);
+    option.setAttribute("aria-selected", String(selected));
+  });
+}
+
+function setRunnerMenuOpen(open, { restoreFocus = false } = {}) {
+  if (!runnerMenu || !runnerTrigger) return;
+  const next = Boolean(open) && !runnerTrigger.disabled;
+  runnerMenu.classList.toggle("is-open", next);
+  runnerMenu.setAttribute("aria-hidden", String(!next));
+  runnerTrigger.setAttribute("aria-expanded", String(next));
+  if (!next && restoreFocus && document.documentElement.classList.contains("is-keyboard-nav")) {
+    runnerTrigger.focus();
+  }
+}
+
 function bindEvents() {
   const navKeys = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "Escape", "F6"]);
   document.addEventListener("keydown", (event) => {
@@ -1933,8 +1968,11 @@ function bindEvents() {
       document.documentElement.classList.add("is-keyboard-nav");
     }
   }, true);
-  document.addEventListener("pointerdown", () => {
+  document.addEventListener("pointerdown", (event) => {
     document.documentElement.classList.remove("is-keyboard-nav");
+    if (runnerPicker && runnerMenu?.classList.contains("is-open") && !runnerPicker.contains(event.target)) {
+      setRunnerMenuOpen(false);
+    }
   }, true);
 
   toggleChapters.addEventListener("click", () => {
@@ -2063,6 +2101,10 @@ function bindEvents() {
     }
 
     if (event.key !== "Escape") return;
+    if (runnerMenu?.classList.contains("is-open")) {
+      setRunnerMenuOpen(false, { restoreFocus: true });
+      return;
+    }
     if (focusModal.classList.contains("is-open")) {
       closeFocus.click();
     } else if (answerDrawer.classList.contains("is-open")) {
@@ -2155,7 +2197,43 @@ function bindEvents() {
     showProgressReset();
   });
 
+  if (runnerTrigger && runnerMenu) {
+    const enabledOptions = () => Array.from(runnerMenu.querySelectorAll(".runner-option:not(:disabled)"));
+    runnerTrigger.addEventListener("click", () => {
+      setRunnerMenuOpen(!runnerMenu.classList.contains("is-open"));
+    });
+    runnerTrigger.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      setRunnerMenuOpen(true);
+      const options = enabledOptions();
+      const target = runnerMenu.querySelector(".runner-option.is-selected:not(:disabled)") || options[0];
+      target?.focus();
+    });
+    runnerMenu.addEventListener("click", (event) => {
+      const option = event.target.closest(".runner-option");
+      if (!option || option.disabled) return;
+      const value = option.dataset.value;
+      if (value && runnerMode.value !== value) {
+        runnerMode.value = value;
+        runnerMode.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      setRunnerMenuOpen(false, { restoreFocus: true });
+    });
+    runnerMenu.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      const options = enabledOptions();
+      if (!options.length) return;
+      const index = options.indexOf(document.activeElement);
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      const next = index < 0 ? 0 : (index + step + options.length) % options.length;
+      options[next].focus();
+    });
+  }
+
   runnerMode.addEventListener("change", () => {
+    syncRunnerUI();
     try {
       localStorage.setItem(runnerStorageKey, runnerMode.value);
     } catch {
@@ -2232,6 +2310,7 @@ function boot() {
   }
   runnerMode.options[0].disabled = !localRunnerAvailable;
   runnerMode.value = readStoredRunnerMode();
+  syncRunnerUI();
   renderProgress();
   const savedIndex = lessons.findIndex((lesson) => getLessonKey(lesson) === storedProgress.lastLessonId);
   loadLesson(savedIndex >= 0 && !isLessonLocked(savedIndex) ? savedIndex : 0, false);

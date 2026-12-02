@@ -150,7 +150,7 @@ a:hover {
 
 .app-header {
   position: relative;
-  z-index: 20;
+  z-index: 60;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -272,68 +272,178 @@ a:hover {
 }
 
 .runner-picker {
-  display: grid;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.runner-native-select {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.runner-trigger {
+  display: inline-flex;
   align-items: center;
-  justify-items: end;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 134px;
   height: 30px;
+  padding: 0 11px 0 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel);
   color: var(--text);
   font-size: 0.75rem;
-  flex-shrink: 0;
-  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
 
-.runner-picker:hover:has(select:enabled) {
+.runner-trigger:enabled:hover,
+.runner-trigger[aria-expanded="true"] {
   border-color: var(--line-strong);
   background: var(--panel-soft);
 }
 
-.runner-picker select {
-  grid-area: 1 / 1;
-  appearance: none;
-  height: 28px;
-  min-height: 28px;
-  padding: 0 24px 0 11px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
+.runner-trigger:enabled:active {
+  transform: scale(0.985);
 }
 
-.runner-picker select:enabled:hover {
-  color: var(--text);
+.runner-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
-.runner-picker select:focus,
-.runner-picker select:enabled:focus-visible {
+html.is-keyboard-nav .runner-trigger:focus-visible {
   outline: none;
-  border-radius: 999px;
-}
-
-html.is-keyboard-nav .runner-picker:has(select:enabled:focus-visible) {
   border-color: var(--brand);
   box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--brand) 24%, transparent);
 }
 
-.runner-picker select:disabled {
-  opacity: 0.65;
-  cursor: default;
+.runner-chevron {
+  width: 12px;
+  height: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms ease;
 }
 
-.runner-picker::after {
-  grid-area: 1 / 1;
-  content: "";
-  width: 6px;
-  height: 6px;
-  margin: -3px 12px 0 0;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
+.runner-trigger[aria-expanded="true"] .runner-chevron {
+  transform: rotate(180deg);
+  color: var(--text);
+}
+
+.runner-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 224px;
+  max-width: calc(100vw - 24px);
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--page);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+  transform-origin: top right;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.97);
+  visibility: hidden;
   pointer-events: none;
+  transition:
+    opacity 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 180ms;
+}
+
+:root[data-theme="dark"] .runner-menu {
+  background: #1c2028;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.runner-menu.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
+}
+
+.runner-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.runner-option:enabled:hover {
+  background: var(--panel-soft);
+}
+
+.runner-option:enabled:active {
+  transform: scale(0.985);
+}
+
+.runner-option.is-selected {
+  background: color-mix(in srgb, var(--brand) 9%, transparent);
+}
+
+.runner-option.is-selected strong {
+  color: var(--brand);
+}
+
+.runner-option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.runner-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.runner-option-copy strong {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.runner-option-copy small {
+  font-size: 0.69rem;
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.runner-check {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--brand);
+  opacity: 0;
+  flex-shrink: 0;
+  transition: opacity 120ms ease;
+}
+
+.runner-option.is-selected .runner-check {
+  opacity: 1;
 }
 
 .square-button,
@@ -443,6 +553,7 @@ html:not(.is-keyboard-nav) select:focus {
   outline: none;
 }
 
+html.is-keyboard-nav .runner-option:focus-visible,
 html.is-keyboard-nav .square-button:focus-visible,
 html.is-keyboard-nav .soft-button:focus-visible,
 html.is-keyboard-nav .run-button:focus-visible,
@@ -2242,9 +2353,9 @@ html.is-keyboard-nav .draft-recovery select:focus-visible {
     grid-row: 2;
   }
 
-  .runner-picker select {
-    min-height: 38px;
-    font-size: 16px;
+  .runner-trigger {
+    min-height: 34px;
+    min-width: 118px;
   }
 
   .study-grid {

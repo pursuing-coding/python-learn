@@ -33,10 +33,10 @@
     <noscript>
       <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
     </noscript>
-    <link rel="stylesheet" href="./styles.css?v=5553a71726dc" />
-    <script src="./course-data.js?v=5553a71726dc" defer></script>
-    <script src="./editor-caret.js?v=5553a71726dc" defer></script>
-    <script type="module" src="./app.js?v=5553a71726dc"></script>
+    <link rel="stylesheet" href="./styles.css?v=3bd1b05eecfe" />
+    <script src="./course-data.js?v=3bd1b05eecfe" defer></script>
+    <script src="./editor-caret.js?v=3bd1b05eecfe" defer></script>
+    <script type="module" src="./app.js?v=3bd1b05eecfe"></script>
   </head>
   <body>
     <div class="training-app">
@@ -75,12 +75,49 @@
           <b id="progressPercent">0%</b>
         </div>
 
-        <div class="runner-picker">
-          <select id="runnerMode" aria-label="运行环境">
+        <div class="runner-picker" id="runnerPicker">
+          <select id="runnerMode" class="runner-native-select" aria-hidden="true" tabindex="-1">
             <option value="local">本地 Python</option>
             <option value="browser">浏览器 Pyodide</option>
             <option value="online">在线 Judge0</option>
           </select>
+          <button
+            type="button"
+            class="runner-trigger"
+            id="runnerTrigger"
+            aria-label="运行环境"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-controls="runnerMenu"
+          >
+            <span class="runner-label" id="runnerLabel">本地 Python</span>
+            <svg class="runner-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2.75 4.5L6 7.75L9.25 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div class="runner-menu" id="runnerMenu" role="listbox" aria-label="选择运行环境" aria-hidden="true">
+            <button type="button" class="runner-option" role="option" data-value="local" aria-selected="false">
+              <span class="runner-option-copy">
+                <strong>本地 Python</strong>
+                <small data-local-hint>本机解释器 · 毫秒级响应</small>
+              </span>
+              <span class="runner-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="runner-option" role="option" data-value="browser" aria-selected="false">
+              <span class="runner-option-copy">
+                <strong>浏览器 Pyodide</strong>
+                <small>浏览器内运行 · 离线可用</small>
+              </span>
+              <span class="runner-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="runner-option" role="option" data-value="online" aria-selected="false">
+              <span class="runner-option-copy">
+                <strong>在线 Judge0</strong>
+                <small>云端沙箱 · 无需加载</small>
+              </span>
+              <span class="runner-check" aria-hidden="true">✓</span>
+            </button>
+          </div>
         </div>
 
         <div class="header-actions">

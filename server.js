@@ -380,13 +380,14 @@ async function handleRun(request, response, localOrigin) {
     });
     if (response.destroyed) return;
 
+    const isSyntax = /\b(?:SyntaxError|IndentationError|TabError):/.test(result.stderr);
     const limitMessage = result.didTimeOut
       ? `程序运行超过 ${runTimeoutMs / 1000} 秒，已停止。`
       : result.outputLimitExceeded
         ? `程序输出超过 ${maxOutputLength} 个字符，已停止。`
         : "";
     sendJson(response, 200, {
-      status: result.didTimeOut ? "timeout" : result.outputLimitExceeded ? "output-limit" : result.ok ? "success" : "runtime-error",
+      status: result.didTimeOut ? "timeout" : result.outputLimitExceeded ? "output-limit" : result.ok ? "success" : isSyntax ? "compile-error" : "runtime-error",
       stdout: result.stdout,
       stderr: [result.stderr.replaceAll(sourceFile, "main.py"), limitMessage].filter(Boolean).join("\n"),
       exitCode: result.code,

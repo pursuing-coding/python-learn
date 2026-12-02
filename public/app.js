@@ -18,6 +18,7 @@ const progressStorageKey = "python-learn-progress-v2";
 const legacyDraftStorageKey = "python-learn-drafts-v2";
 const resetStorageKey = "python-learn-reset-v3";
 const themeStorageKey = "python-learn-theme";
+const runnerStorageKey = "python-learn-runner-v1";
 const judge0Endpoint = "https://ce.judge0.com/submissions";
 const python3LanguageId = 100;
 const localRunnerAvailable = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
@@ -204,6 +205,44 @@ function readStoredTheme() {
   } catch {
     return "light";
   }
+}
+
+function readStoredRunnerMode() {
+  const fallback = localRunnerAvailable ? "local" : "browser";
+  try {
+    const saved = localStorage.getItem(runnerStorageKey);
+    if (saved === "browser" || saved === "online") return saved;
+    if (saved === "local" && localRunnerAvailable) return "local";
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function copyToClipboard(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall back to a temporary textarea when Clipboard API is unavailable.
+  }
+  const helper = document.createElement("textarea");
+  helper.value = text;
+  helper.setAttribute("readonly", "");
+  helper.style.position = "fixed";
+  helper.style.opacity = "0";
+  document.body.append(helper);
+  helper.select();
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  }
+  helper.remove();
+  return copied;
 }
 
 function draftKey(key, resetId = progressResetId) {
@@ -739,9 +778,9 @@ function highlightPython(code) {
 
   // Single lexical pass: strings and comments are matched together so a "#"
   // inside a string literal is never mistaken for a comment (and vice versa).
-  // Alternation order: triple-quoted > single-line strings > comments.
+  // Alternation order: triple-quoted (including prefixed) > single-line > comments.
   html = html.replace(
-    /("""[\s\S]*?"""|'''[\s\S]*?'''|[fFrRbB]{0,2}"(?:\\.|[^"\\\n])*"|[fFrRbB]{0,2}'(?:\\.|[^'\\\n])*'|#.*)/g,
+    /([fFrRbBuU]{0,2}"""[\s\S]*?"""|[fFrRbBuU]{0,2}'''[\s\S]*?'''|[fFrRbBuU]{0,2}"(?:\\.|[^"\\\n])*"|[fFrRbBuU]{0,2}'(?:\\.|[^'\\\n])*'|#.*)/g,
     (match) => {
       const cls = match.startsWith("#") ? "hl-comment" : "hl-string";
       return stash(`<span class="${cls}">${match}</span>`);
@@ -753,6 +792,12 @@ function highlightPython(code) {
     indent + stash(`<span class="hl-decorator">${dec}</span>`)
   );
 
+  // Highlight def/class identifiers before keyword/builtin passes so a function
+  // named after a builtin (e.g. `def id():`) stays accented as a definition.
+  html = html.replace(/\b(def|class)([ \t]+)([A-Za-z_]\w*)/g, (_, kw, ws, name) =>
+    stash(`<span class="hl-keyword">${kw}</span>${ws}<span class="hl-fn">${name}</span>`)
+  );
+
   // Keywords run before any class="" markup exists, so "class" cannot collide.
   const keywords = /\b(False|None|True|and|as|assert|async|await|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield|match|case)\b/g;
   html = html.replace(keywords, '<span class="hl-keyword">$1</span>');
@@ -760,12 +805,12 @@ function highlightPython(code) {
   // self / cls receive their own accent.
   html = html.replace(/\b(self|cls)\b/g, '<span class="hl-self">$1</span>');
 
-  // Common builtins and types.
-  const builtins = /\b(print|len|range|input|int|str|float|bool|list|dict|set|tuple|frozenset|bytes|sum|min|max|abs|sorted|enumerate|zip|map|filter|open|type|isinstance|issubclass|super|object|repr|round|format|reversed|any|all|next|iter|hasattr|getattr|setattr|divmod|pow|ord|chr)\b/g;
+  // Common builtins, types, and standard exception classes.
+  const builtins = /\b(print|len|range|input|int|str|float|bool|list|dict|set|tuple|frozenset|bytes|sum|min|max|abs|sorted|enumerate|zip|map|filter|open|type|isinstance|issubclass|super|object|repr|round|format|reversed|any|all|next|iter|hasattr|getattr|setattr|divmod|pow|ord|chr|callable|id|hex|bin|oct|slice|staticmethod|classmethod|property|Exception|ValueError|TypeError|KeyError|IndexError|ZeroDivisionError|FileNotFoundError|RuntimeError|AttributeError|StopIteration|NotImplementedError)\b/g;
   html = html.replace(builtins, '<span class="hl-builtin">$1</span>');
 
-  // Numbers (including 1_000_000-style separators).
-  html = html.replace(/\b(\d[\d_]*(\.[\d_]+)?)\b/g, '<span class="hl-number">$1</span>');
+  // Numbers (hex, binary, octal, decimal, and scientific notation).
+  html = html.replace(/\b(0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*(?:\.[\d_]+)?(?:[eE][+-]?\d+)?)\b/g, '<span class="hl-number">$1</span>');
 
   // Restore stashed tokens in one pass (function form avoids $-pattern issues).
   html = html.replace(/\x00_(\d+)_\x00/g, (_, index) => tokens[index]);
@@ -978,6 +1023,18 @@ function loadLesson(index, remember = true) {
   syncEditorChrome(codeEditor, editorLines);
 
   renderLevels();
+  const sidebar = levelList?.parentElement;
+  const activeLevel = levelList?.querySelector(".level-item.is-active");
+  if (sidebar && activeLevel && sidebar.scrollHeight > sidebar.clientHeight) {
+    const sbRect = sidebar.getBoundingClientRect();
+    const itemRect = activeLevel.getBoundingClientRect();
+    const relTop = itemRect.top - sbRect.top + sidebar.scrollTop;
+    const relBottom = relTop + itemRect.height;
+    const topSafe = sidebar.scrollTop + 36;
+    const bottomSafe = sidebar.scrollTop + sidebar.clientHeight - 12;
+    if (relTop < topSafe) sidebar.scrollTop = Math.max(0, relTop - 36);
+    else if (relBottom > bottomSafe) sidebar.scrollTop = Math.max(0, relBottom - sidebar.clientHeight + 12);
+  }
   renderLessonContent(lesson, index);
   lessonColumn.scrollTop = 0;
   renderAnswerContent(lesson);
@@ -1205,6 +1262,31 @@ function resetPyodideWorker() {
   if (pyodideWorker) {
     pyodideWorker.terminate();
     pyodideWorker = null;
+  }
+}
+
+function warmupPyodide() {
+  if (pyodideReadyState !== "idle" || typeof Worker !== "function") return;
+  try {
+    const workerUrl = new URL("./pyodide-worker.js" + new URL(import.meta.url).search, import.meta.url);
+    if (!pyodideWorker) {
+      pyodideWorker = new Worker(workerUrl);
+      const onStatus = ({ data }) => {
+        if (data?.type === "status") {
+          pyodideReadyState = data.state || pyodideReadyState;
+          if (pyodideReadyState === "ready") pyodideWorker?.removeEventListener("message", onStatus);
+        }
+      };
+      const onError = () => {
+        if (!activeRun) resetPyodideWorker();
+      };
+      pyodideWorker.addEventListener("message", onStatus);
+      pyodideWorker.addEventListener("error", onError, { once: true });
+    }
+    pyodideReadyState = "loading";
+    pyodideWorker.postMessage({ type: "warmup" });
+  } catch {
+    pyodideReadyState = "idle";
   }
 }
 
@@ -1450,6 +1532,7 @@ async function runCode() {
   consoleOutput.textContent = coldPyodide
     ? "首次加载浏览器 Python (Pyodide) 环境中，请稍候..."
     : "正在运行 Python 代码...";
+  consoleOutput.scrollTop = 0;
   runMeta.textContent = coldPyodide ? "加载环境" : "运行中";
   runMeta.className = "run-meta";
   syncFocusOutput();
@@ -1508,6 +1591,7 @@ async function runCode() {
     runMeta.className = "run-meta status-error";
     return null;
   } finally {
+    consoleOutput.scrollTop = 0;
     if (activeRun === run) syncFocusOutput();
     finishRun(run);
   }
@@ -1522,12 +1606,17 @@ async function runAllTests() {
   const testCases = getTestCases(lesson);
   const sourceCode = codeEditor.value;
   const passedThisRun = [];
-  const lines = [`[运行本章全部测试: ${testCases.length} 个用例]`];
+  const coldPyodide = run.mode === "browser" && pyodideReadyState !== "ready";
+  const lines = [
+    ...(coldPyodide ? ["首次加载浏览器 Python (Pyodide) 环境中，请稍候..."] : []),
+    `[运行本章全部测试: ${testCases.length} 个用例]`
+  ];
   let stoppedEarly = false;
   let diagnostics = "";
 
   consoleOutput.textContent = lines.join("\n");
-  runMeta.textContent = "运行中";
+  consoleOutput.scrollTop = 0;
+  runMeta.textContent = coldPyodide ? "加载环境" : "运行中";
   runMeta.className = "run-meta";
 
   try {
@@ -1615,12 +1704,14 @@ async function runAllTests() {
     }
 
     consoleOutput.textContent = lines.join("\n");
+    consoleOutput.scrollTop = 0;
     return allPassed;
   } catch (error) {
     if (activeRun !== run || !refreshStoredProgress()) return false;
     const message = error instanceof Error ? error.message : String(error);
     lines.push(`[执行错误]: ${message}`);
     consoleOutput.textContent = lines.join("\n");
+    consoleOutput.scrollTop = 0;
     runMeta.textContent = "检查中断";
     runMeta.className = "run-meta status-error";
     return false;
@@ -1689,18 +1780,45 @@ function indentSelection(textarea, outdent) {
   textarea.setSelectionRange(newStart, newEnd, selectionDirection);
 }
 
+function stripTrailingPythonComment(line) {
+  let quote = "";
+  let escaping = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (escaping) {
+      escaping = false;
+      continue;
+    }
+    if (ch === "\\" && quote) {
+      escaping = true;
+      continue;
+    }
+    if (quote) {
+      if (ch === quote) quote = "";
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      continue;
+    }
+    if (ch === "#") return line.slice(0, i);
+  }
+  return line;
+}
+
 function autoIndentLine(textarea) {
   const start = textarea.selectionStart;
   const value = textarea.value;
   const lineStart = start === 0 ? 0 : value.lastIndexOf("\n", start - 1) + 1;
   const currentLine = value.slice(lineStart, start);
   const baseIndent = currentLine.match(/^\s*/)?.[0] || "";
-  // Python opens a new block after a line ending in ":".
-  const extraIndent = currentLine.trimEnd().endsWith(":") ? "    " : "";
+  // Python opens a new block after a code line ending in ":" (ignoring trailing # comments).
+  const codeBeforeComment = stripTrailingPythonComment(currentLine).trimEnd();
+  const extraIndent = codeBeforeComment.endsWith(":") ? "    " : "";
   replaceSelection(textarea, `\n${baseIndent}${extraIndent}`);
 }
 
-function bindEditorShortcuts(textarea, runAction) {
+function bindEditorShortcuts(textarea, runAction, submitAction) {
   let tabMovesFocus = false;
   textarea.addEventListener("blur", () => { tabMovesFocus = false; });
   textarea.addEventListener("keydown", (event) => {
@@ -1728,10 +1846,24 @@ function bindEditorShortcuts(textarea, runAction) {
       togglePythonComments(textarea);
       return;
     }
-    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === "Enter") {
       event.preventDefault();
-      runAction();
+      if (event.shiftKey && submitAction) submitAction();
+      else runAction();
       return;
+    }
+
+    if (event.key === "Backspace" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey &&
+        textarea.selectionStart === textarea.selectionEnd) {
+      const start = textarea.selectionStart;
+      const lineStart = start === 0 ? 0 : textarea.value.lastIndexOf("\n", start - 1) + 1;
+      const col = start - lineStart;
+      if (col > 0 && /^ +$/.test(textarea.value.slice(lineStart, start))) {
+        const dedent = ((col - 1) % 4) + 1;
+        event.preventDefault();
+        replaceRange(textarea, start - dedent, start, "");
+        return;
+      }
     }
 
     if (event.key === "Enter") {
@@ -1879,7 +2011,7 @@ function bindEvents() {
     focusRunButton.focus();
   });
 
-  bindEditorShortcuts(codeEditor, runCode);
+  bindEditorShortcuts(codeEditor, runCode, runAllTests);
   bindEditorChrome(codeEditor, editorLines);
   EditorCaret.attach(stdinInput, stdinSurface.querySelector(".stdin-mirror"), { mirrorValue: true });
 
@@ -1933,30 +2065,7 @@ function bindEvents() {
     let copyTimer = 0;
     copyAnswerButton.addEventListener("click", async () => {
       const code = getCurrentLesson().answerCode || "";
-      let copied = false;
-      try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(code);
-          copied = true;
-        }
-      } catch {
-        copied = false;
-      }
-      if (!copied) {
-        const helper = document.createElement("textarea");
-        helper.value = code;
-        helper.setAttribute("readonly", "");
-        helper.style.position = "fixed";
-        helper.style.opacity = "0";
-        document.body.append(helper);
-        helper.select();
-        try {
-          copied = document.execCommand("copy");
-        } catch {
-          copied = false;
-        }
-        helper.remove();
-      }
+      const copied = await copyToClipboard(code);
       copyAnswerButton.textContent = copied ? "已复制 ✓" : "复制失败";
       window.clearTimeout(copyTimer);
       copyTimer = window.setTimeout(() => {
@@ -2031,6 +2140,17 @@ function bindEvents() {
     showProgressReset();
   });
 
+  runnerMode.addEventListener("change", () => {
+    try {
+      localStorage.setItem(runnerStorageKey, runnerMode.value);
+    } catch {
+      // Runner preference persistence is optional.
+    }
+    if (runnerMode.value === "browser" && pyodideReadyState === "idle") {
+      warmupPyodide();
+    }
+  });
+
   themeToggle.addEventListener("click", () => {
     const currentTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     toggleThemeSmoothly(currentTheme === "dark" ? "light" : "dark");
@@ -2040,28 +2160,7 @@ function bindEvents() {
     const button = event.target.closest(".copy-snippet-btn");
     if (!button) return;
     const codeText = button.closest(".code-example")?.querySelector("code")?.textContent || "";
-    if (!codeText) return;
-    let copied = false;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(codeText);
-        copied = true;
-      }
-    } catch {}
-    if (!copied) {
-      const ta = document.createElement("textarea");
-      ta.value = codeText;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        copied = document.execCommand("copy");
-      } catch {}
-      document.body.removeChild(ta);
-    }
-    if (!copied) return;
+    if (!codeText || !(await copyToClipboard(codeText))) return;
     button.textContent = "已复制";
     button.classList.add("is-copied");
     clearTimeout(button._copyTimer);
@@ -2107,17 +2206,26 @@ function boot() {
   completedLessons = normalizeCompletedCount(completedLessons);
   setTheme(readStoredTheme());
   const shortcutsHint = document.querySelector(".footer-shortcuts");
-  if (shortcutsHint && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)) {
-    shortcutsHint.textContent = "⌘+Enter 运行 · ⌘+/ 注释 · ⌘+S 保存";
+  if (shortcutsHint) {
+    const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+    shortcutsHint.textContent = isMac
+      ? "⌘+Enter 运行 · ⇧⌘+Enter 提交 · ⌘+/ 注释"
+      : "Ctrl+Enter 运行 · Ctrl+Shift+Enter 提交 · Ctrl+/ 注释";
   }
   runnerMode.options[0].disabled = !localRunnerAvailable;
-  runnerMode.value = localRunnerAvailable ? "local" : "browser";
+  runnerMode.value = readStoredRunnerMode();
   renderProgress();
   const savedIndex = lessons.findIndex((lesson) => getLessonKey(lesson) === storedProgress.lastLessonId);
   loadLesson(savedIndex >= 0 && !isLessonLocked(savedIndex) ? savedIndex : 0, false);
   bindEvents();
   if (dirtyDrafts.size) writeStoredDrafts();
   syncAnswerDrawerBounds();
+  if (!localRunnerAvailable && runnerMode.value === "browser") {
+    const scheduleIdle = window.requestIdleCallback
+      ? (fn) => window.requestIdleCallback(fn, { timeout: 2000 })
+      : (fn) => window.setTimeout(fn, 1500);
+    scheduleIdle(() => warmupPyodide());
+  }
 }
 
 document.addEventListener("DOMContentLoaded", boot);

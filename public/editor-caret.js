@@ -161,7 +161,10 @@ const EditorCaret = (() => {
     window.addEventListener("blur", hide);
     finePointer.addEventListener("change", schedule);
     forcedColors.addEventListener("change", schedule);
-    new ResizeObserver(schedule).observe(editor);
+    new ResizeObserver(() => {
+      if (document.documentElement.classList.contains("is-rail-animating")) return;
+      schedule();
+    }).observe(editor);
   }
 
   return { attach };

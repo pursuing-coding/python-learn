@@ -56,6 +56,8 @@ Hello, Python World!
 \`\`\`python
 x = 18        # x 指向一个 int
 x = "hello"   # 现在 x 改指向一个 str，完全合法
+pi = 3.14     # float
+ready = True  # bool（首字母必须大写）
 \`\`\`
 
 ## 常见内建类型
@@ -225,11 +227,6 @@ print("第一行\\n第二行")     # 输出两行
 print("他说：\\"你好\\"")     # 输出 他说："你好"
 \`\`\`
 
-## 常见坑
-
-- 下标越界（如 \`word[100]\`）会抛出 \`IndexError\`，但**切片越界不会报错**，只会截到实际结尾。
-- 字符串是**不可变**的：\`word[0] = "J"\` 会报错，想改只能创建新字符串。
-
 ## 实战挑战
 
 对 \`word = "Python"\` 依次输出：
@@ -374,11 +371,6 @@ while True:              # 故意写成永真
         break            # 用户输入 quit 才退出
 \`\`\`
 \`while True\` + \`break\` 是处理“不定次数输入”的经典写法。
-
-## 常见坑
-
-- 忘记更新循环变量 → 死循环（程序卡住不动）。
-- \`while n:\` 利用真值检测等价于 \`while n != 0:\`，简洁但初学阶段建议写明条件。
 
 ## 实战挑战
 
@@ -586,10 +578,6 @@ print(sum_to(n))
 point = (3, 4)
 x, y = point       # 元组解包：x=3, y=4
 \`\`\`
-
-## 常见坑
-
-\`b = a\` 不是复制列表，而是让两个名字指向**同一个**列表；改 b 会“连带”改 a。真正复制用 \`b = a.copy()\` 或 \`b = a[:]\`。
 
 ## 实战挑战
 
@@ -901,7 +889,8 @@ double(5)   # 10
 \`\`\`python
 pairs = [("a", 2), ("b", 1), ("c", 3)]
 sorted(pairs, key=lambda p: p[1])     # 按每个元组的第二个元素排序
-max(words, key=len)                    # 最长的单词
+words = ["py", "python", "ai"]
+max(words, key=len)                   # 'python'，最长的单词
 \`\`\`
 这是 Python 中出场率最高的技巧之一——后面第 30、32 章的排序都靠它。
 
@@ -977,11 +966,6 @@ def factorial(n):
     return n * factorial(n - 1)
 \`\`\`
 \`factorial(5)\` 展开为 \`5 * 4 * 3 * 2 * 1 = 120\`。凡是“问题可以拆成同构的小问题”的场景（目录树遍历、嵌套数据处理）都适合递归。
-
-## 常见坑
-
-- 没写 \`nonlocal\`（或修改全局变量没写 \`global\`）却写了 \`count += 1\`，会报 \`UnboundLocalError\`。
-- 递归缺少终止条件或规模未减小，会超出最大调用栈深度并抛出 \`RecursionError\`。
 
 ## 实战挑战
 
@@ -1131,7 +1115,7 @@ else:
 def withdraw(balance, amount):
     if amount <= 0:
         raise ValueError("amount must be positive")
-    ...
+    return balance - amount
 \`\`\`
 \`raise 异常类型("说明")\` 立即中断当前函数并向调用方抛出异常。参数校验放在函数**开头**，这种“先验清白再干活”的写法是专业代码的标配。
 
@@ -2187,11 +2171,6 @@ sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
 
 逐行输出 \`单词: 次数\`，例如 \`the: 3\`。
 
-## 想一想
-
-- 如果要忽略大小写（The 和 the 算同一个词），在哪一步加 \`lower()\`？
-- 学过第 28 章后，你能用 \`Counter\` 把统计部分换成一行吗？（注意 \`most_common\` 的同频顺序与本题要求不同，排序仍需自己写。）
-
 ## 实战挑战
 
 从标准输入读入一行文本，按空白切词。保留原样的大小写和标点。没有单词时不输出任何行。对于 \`the cat sat on the mat the cat\`：
@@ -2600,3 +2579,246 @@ for line in sys.stdin:
 `,
   },
 ];
+
+// Per-lesson pitfalls & think-first reflection prompts (all 33 lessons).
+const PY_LESSON_NOTES = {
+  1: {
+    pitfall: "Python 严格区分大小写，`Print(...)` 会直接触发 `NameError`；另外务必使用英文半角引号与括号，中文全角引号会导致 `SyntaxError`。",
+    think: {
+      question: "把 `print(\"Hello\")` 写成 `print(\"# Hello\")` 时，井号后面的文字还会被当成注释忽略吗？",
+      answer: "不会。位于引号内部的 `#` 只是普通字符串字符，会原样输出 `# Hello`；只有引号之外的 `#` 才开启注释。"
+    }
+  },
+  2: {
+    pitfall: "不要用内建名做变量名（例如把变量命名为 `str`、`list` 或 `type`），否则会遮蔽内建函数，后面再调用 `type(age)` 时会报 `TypeError: 'int' object is not callable`。",
+    think: {
+      question: "执行 `a = 10; b = a; a = 20` 后，`b` 的值是 `10` 还是 `20`？",
+      answer: "仍然是 `10`。变量只是贴在对象上的标签，`a = 20` 只是把 `a` 改贴到新对象 `20`，并不改变 `b` 原本指向的对象。"
+    }
+  },
+  3: {
+    pitfall: "Python 的整除 `//` 是**向下取整**而非向零截断，所以 `7 // -2` 得到 `-4` 而不是 `-3`；对应余数 `7 % -2` 是 `-1`，满足 `(a // b) * b + (a % b) == a`。",
+    think: {
+      question: "`12 / 6` 和 `12 // 6` 的结果数值一样，但它们的类型有什么区别？",
+      answer: "`/` 真除法永远返回 `float`（`2.0`），即使恰好整除也带小数点；`//` 在两个整数相除时返回 `int`（`2`）。"
+    }
+  },
+  4: {
+    pitfall: "切片 `word[start:stop]` 是**左闭右开**区间，不包含 `stop` 下标；另外字符串是不可变对象，不能直接写 `word[0] = 'P'`，只能切片拼接生成新字符串。",
+    think: {
+      question: "对长度为 6 的字符串 `\"Python\"`，索引 `word[10]` 会报错，那切片 `word[:10]` 也会报 `IndexError` 吗？",
+      answer: "不会。切片会自动截断到字符串末尾，安全返回 `\"Python\"`；只有单个下标索引越界才会抛出 `IndexError`。"
+    }
+  },
+  5: {
+    pitfall: "条件门槛必须按单调顺序排列——如果先写 `if score >= 60:` 再写 `elif score >= 90:`，95 分会被第一个分支提前截胡，永远走不到 `>= 90`。",
+    think: {
+      question: "把三个 `elif` 全改成独立的 `if`，对判断成绩等级会造成什么后果？",
+      answer: "95 分会依次满足 `>= 90`、`>= 80`、`>= 60`，`grade` 会被后面的 `if` 一路覆盖成最低的及格等级；`elif` 保证互斥且命中即止。"
+    }
+  },
+  6: {
+    pitfall: "在 `while` 循环里如果使用 `continue`，一定要确保循环变量更新语句不会因此被跳过，否则条件永远为真就会陷入死循环。",
+    think: {
+      question: "如果把本关循环条件写成 `while n >= 0:`，为什么程序会卡死超时？",
+      answer: "因为 `0 // 10` 依然是 `0`，`n` 降到 `0` 后永远满足 `n >= 0`，循环永远不会终止。"
+    }
+  },
+  7: {
+    pitfall: "`range(1, rows)` 只到 `rows - 1`，想包含 `rows` 本身必须写 `range(1, rows + 1)`；同时注意内层循环结束后再输出，避免缩进错层导致每乘一项就换行。",
+    think: {
+      question: "`range(5, 1)` 会报错、倒序输出，还是根本不进入循环？",
+      answer: "不报错也不进入循环。默认步长是 `+1`，起点大于终点时为空序列；想倒序必须显式指定负步长 `range(5, 1, -1)`。"
+    }
+  },
+  8: {
+    pitfall: "容易混淆 `print()` 和 `return`：如果函数里只打印不 `return`，调用表达式拿到的返回值是 `None`；同时切忌把可变对象写成默认参数（如 `def add(x, box=[]):`），它会在多次调用间共享同一份列表。",
+    think: {
+      question: "如果把 `def add(item, items=[]):` 连续调用两次 `add(1)`、`add(2)`，第二次返回 `[2]` 还是 `[1, 2]`？",
+      answer: "返回 `[1, 2]`。默认参数在 `def` 定义函数时只求值一次，正确写法是用 `items=None`，在函数体内写 `if items is None: items = []`。"
+    }
+  },
+  9: {
+    pitfall: "`list.append()` 与 `list.sort()` 都是**原地修改**并返回 `None`——千万别写 `nums = nums.append(40)`，否则 `nums` 会瞬间变成 `None`；另外单元素元组必须带逗号 `(10,)`，`(10)` 只是普通整数。",
+    think: {
+      question: "`b = a` 和 `b = a.copy()`（或 `a[:]`）在修改 `b.append(99)` 时，对原列表 `a` 有何区别？",
+      answer: "`b = a` 只是多了一个别名，改 `b` 会同步改 `a`；`a.copy()` 会新建外层列表（浅拷贝），修改 `b` 的元素增删不会影响 `a`（若内部还嵌套列表则需 `copy.deepcopy`）。"
+    }
+  },
+  10: {
+    pitfall: "字典的键和集合的元素都必须**可哈希（不可变）**——列表 `[1, 2]` 不能当字典键，会报 `TypeError: unhashable type: 'list'`，需要组合键时请改用元组 `(1, 2)`。",
+    think: {
+      question: "遍历字典的同时执行 `del d[k]` 为什么经常报 `RuntimeError: dictionary changed size during iteration`？",
+      answer: "迭代器要求遍历期间字典结构稳定；需要删键时应先遍历快照 `for k in list(d):` 或用字典推导式构造新字典。"
+    }
+  },
+  11: {
+    pitfall: "`strip(\"ab\")` 去掉的不是前缀字符串 `\"ab\"`，而是首尾所有属于字符集 `{'a', 'b'}` 的字符——比如 `\"ba_ok_ab\".strip(\"ab\")` 会得到 `\"_ok_\"`；想精准按前缀剥离应改用切片或 Python 3.9+ 的 `removeprefix()`。",
+    think: {
+      question: "调用 `text.strip()` 之后不把返回值重新赋值，原来的 `text` 会去掉首尾空格吗？",
+      answer: "不会。字符串不可变，所有字符串方法（`strip`、`upper`、`replace`）都返回新字符串，原字符串保持不变。"
+    }
+  },
+  12: {
+    pitfall: "生成器表达式 `(x * x for x in range(5))` 只能消费**一次**——求完 `sum(g)` 后再去 `list(g)` 只会得到空列表 `[]`；另外推导式里 `if` 过滤写在 `for` 后面，条件表达式 `a if cond else b` 写在 `for` 前面。",
+    think: {
+      question: "同样算前 100 万个数的平方和，`sum(x*x for x in range(10**6))` 比 `sum([x*x for x in range(10**6)])` 好在哪里？",
+      answer: "生成器表达式按需逐个吐出数值，内存占用几乎是常数级 `O(1)`；列表推导式会先把 100 万个整数一次性装进内存再求和。"
+    }
+  },
+  13: {
+    pitfall: "`zip(a, b)` 在两个序列长度不一致时会按**较短**的那个提前截断，多出来的元素会被静默丢弃；需要补齐时应使用 `itertools.zip_longest`。",
+    think: {
+      question: "为什么 `enumerate(names)` 默认从 `0` 开始，而展示排名时推荐写 `enumerate(names, start=1)` 而不是手写 `i + 1`？",
+      answer: "`start=1` 直接表达「序号从 1 起」的业务意图，避免在多处引用下标时漏加 1 导致 off-by-one 错位。"
+    }
+  },
+  14: {
+    pitfall: "`sorted(items, key=...)` 的 `key` 函数只接收**单个元素**并返回用于比较的排序键，不是双参数比较器；另外 `*args` 收到的永远是元组，`**kwargs` 收到的永远是字典。",
+    think: {
+      question: "对 `pairs = [(\"b\", 2), (\"a\", 2)]` 执行 `sorted(pairs, key=lambda p: p[1])`，两个键相等的元素的先后顺序会保持不变吗？",
+      answer: "会保持不变。Python 的 Timsort 是**稳定排序**，键值相同的元素严格保留原来的相对顺序。"
+    }
+  },
+  15: {
+    pitfall: "在嵌套函数里对外层变量做 `count += 1` 却忘了写 `nonlocal count`，Python 会把 `count` 视为局部变量并立即抛出 `UnboundLocalError`；递归函数漏写基准终止条件则会触发 `RecursionError`。",
+    think: {
+      question: "写出 `funcs = [lambda: i for i in range(3)]` 后依次调用每个函数，结果是 `0, 1, 2` 还是 `2, 2, 2`？",
+      answer: "是 `2, 2, 2`！闭包捕获的是变量 `i` 本身而非当下值（晚绑定），循环结束时 `i` 为 `2`；若要按值捕获，应写默认参数 `lambda i=i: i`。"
+    }
+  },
+  16: {
+    pitfall: "把过多无关代码塞进同一个 `try` 块会误捕获下游错误——比如把输入解析和业务运算混在同一个 `except ValueError` 里，很难分辨究竟是用户输入非法还是内部转换失败；应把 `try` 缩到最小，后续逻辑放进 `else`。",
+    think: {
+      question: "如果 `try` 块里执行了 `return 1`，紧跟在后面的 `finally` 块还会执行吗？",
+      answer: "会。无论正常返回还是抛出异常，`finally` 都会在离开函数前执行，因此最适合放文件关闭、锁释放等必做清理动作。"
+    }
+  },
+  17: {
+    pitfall: "自定义异常必须继承 `Exception`（不要继承 `BaseException`），否则会被当作系统退出级异常，逃过常规 `except Exception:` 处理；异常信息里带上关键数值（如当前余额与取款额）排障效率最高。",
+    think: {
+      question: "如果同时写了 `except Exception:` 和 `except WithdrawError:`，把哪一个写在前面才不会出错？",
+      answer: "必须把更具体的子类 `WithdrawError` 写在前面；如果把父类 `Exception` 放前面，子类分支将永远不会被匹配到。"
+    }
+  },
+  18: {
+    pitfall: "切忌把可变数据（如 `items = []`）直接写在类属性上当作每个实例的初始值，否则所有实例会共享同一个列表；每个实例独立拥有的数据一定要在 `__init__` 里通过 `self.xxx = ...` 初始化。",
+    think: {
+      question: "调用 `user.birthday()` 时，括号里明明没传参数，为什么定义方法时必须写 `def birthday(self):`？",
+      answer: "Python 会自动把调用者实例 `user` 作为第一个位置参数传入方法，这就是 `self`；漏写 `self` 会立刻触发 `TypeError`。"
+    }
+  },
+  19: {
+    pitfall: "子类重写 `__init__` 时如果忘了调用 `super().__init__(...)`，父类的实例属性将不会被初始化；另外 `__str__` 面向用户打印，`__repr__` 面向调试（放进列表打印时显示的是 `__repr__`）。",
+    think: {
+      question: "`isinstance(Dog(\"旺财\"), Animal)` 和 `type(Dog(\"旺财\")) is Animal` 的结果分别是什么？",
+      answer: "前者是 `True`（识别继承关系，符合多态），后者是 `False`（严格要求类完全相同）。业务判断几乎都应优先用 `isinstance`。"
+    }
+  },
+  20: {
+    pitfall: "`@dataclass` 默认生成可变对象且不可哈希；若想把数据类用作字典键或集合元素（类似具名元组），可以加 `@dataclass(frozen=True)` 设为只读；需要字段校验时可实现 `__post_init__(self)` 钩子。",
+    think: {
+      question: "为什么很多场景下「组合（Cart 持有多个 Book）」比「继承（Cart 继承 list）」更好维护？",
+      answer: "继承 `list` 会把 `pop`、`sort` 等无关方法全部暴露出去，容易绕过业务校验；组合把内部列表封装在 `self.books` 后，只暴露受控的业务接口。"
+    }
+  },
+  21: {
+    pitfall: "切忌把自己的脚本文件起名为 `random.py`、`math.py` 或 `json.py`——Python 会优先导入当前目录的同名文件，导致标准库被遮蔽并报 `AttributeError`。",
+    think: {
+      question: "`round(3.10, 2)` 和 `f\"{3.10:.2f}\"` 在输出两位小数时有什么区别？",
+      answer: "`round(3.10, 2)` 返回浮点数 `3.1`，打印时不会补末尾的 `0`；需要严格对齐小数位数展示时应使用 `f\"{val:.2f}\"`（且注意 `round` 对 `.5` 采用银行家舍入法，朝偶数舍入）。"
+    }
+  },
+  22: {
+    pitfall: "多个装饰器叠放时（例如 `@A` 写在 `@B` 上方），包装顺序是**自下而上**的，等价于 `f = A(B(f))`——因此调用时外层 `@A` 先进入、内层 `@B` 后进入，排错日志顺序时最容易看反。",
+    think: {
+      question: "如果想写一个带参数的装饰器（如 `@retry(times=3)`），为什么需要比 `@logged` 多套一层函数？",
+      answer: "Python 会先求值 `retry(times=3)`，用它的返回值去装饰目标函数；因此外层接收配置参数 `times`，中层接收 `func`，内层 `wrapper` 负责实际调用。"
+    }
+  },
+  23: {
+    pitfall: "给函数参数标了 `scores: List[float]` 后，调用方传入 `tuple` 或生成器时静态检查会报错——若函数内部只读取不修改，参数应优先标注更宽泛的抽象协议（如 `Sequence[float]` 或 `Iterable[float]`），让接口更通用。",
+    think: {
+      question: "标注了 `-> Optional[float]` 之后，调用方拿到返回值最容易疏忽的检查是什么？",
+      answer: "忘了先判断 `if result is None:` 就直接做算术或格式化（如 `f\"{result:.1f}\"`），遇到空输入时会在运行时抛 `TypeError`。"
+    }
+  },
+  24: {
+    pitfall: "相对路径 `Path(\"notes.txt\")` 相对的是**当前终端工作目录（CWD）**而非脚本所在文件夹；脚本换目录启动时容易找不到文件，稳妥做法是用 `Path(__file__).resolve().parent / \"notes.txt\"`。另外 `open(..., \"w\")` 会清空原文件，追加内容要用 `\"a\"`。",
+    think: {
+      question: "如果在 `with open(\"notes.txt\", \"w\", encoding=\"utf-8\") as f:` 代码块中途抛出异常，文件句柄还会被正确关闭吗？",
+      answer: "会。`with` 协议保证无论正常离开还是异常中断，都会自动触发 `__exit__` 关闭文件并刷新缓冲区。"
+    }
+  },
+  25: {
+    pitfall: "JSON 语法比 Python 字面量更严格：末尾**不允许尾随逗号**（如 `{\"a\": 1,}`）、不支持注释、也不支持 `set` 或 `datetime`；若需在日志或快照里保证输出稳定可对比，可给 `json.dumps` 传入 `sort_keys=True`。",
+    think: {
+      question: "把 `{1: \"a\"}` 用 `json.dumps` 序列化后再 `json.loads` 回来，键 `1` 还是整数吗？",
+      answer: "不是，会变成字符串 `\"1\"`。因为 JSON 规范规定对象的键只能是字符串，往返序列化后整型键会被转成 `str`。"
+    }
+  },
+  26: {
+    pitfall: "`timedelta` 只支持天、秒、微秒（可自动换算周与小时），**不支持**直接传 `months` 或 `years`（因为每月天数与闰年不固定）；另外 `datetime` 是 `date` 的子类，做类型判断时要先测 `isinstance(x, datetime)` 再测 `date`。",
+    think: {
+      question: "为什么记录日志或跨时区业务推荐用带时区的 `datetime`（aware）而不是无时区（naive）对象？",
+      answer: "naive `datetime` 没有时区上下文，跨服务器或夏令时切换时容易差 8 小时甚至出现重复时间；统一存 UTC aware 时间（`timezone.utc`）、展示时再转本地时区最可靠。"
+    }
+  },
+  27: {
+    pitfall: "量词 `*` 和 `+` 默认是**贪婪匹配**——用 `r\"<.*>\"` 匹配 `\"<a><b>\"` 会一口吞掉整串 `\"<a><b>\"`；加问号改成非贪婪 `r\"<.*?>\"` 才能逐个匹配标签。另外循环里反复用同一正则时，先 `re.compile(...)` 可复用编译结果。",
+    think: {
+      question: "`re.match` 和 `re.search` 名字很像，实战里为什么绝大多数场景应选 `re.search`？",
+      answer: "`re.match` 只从字符串第 0 个字符开头尝试匹配；`re.search` 会扫描整段文本找到第一个匹配项，更符合“从文本里提取信息”的直觉。"
+    }
+  },
+  28: {
+    pitfall: "用 `defaultdict(list)` 查询不存在的键 `d[missing]` 会**顺手把该键插进字典**并创建空列表；如果只是探测是否存在，请用 `missing in d` 或 `d.get(missing)`，避免污染字典键集合。",
+    think: {
+      question: "对比手写双重 `for` 循环，使用 `itertools.product(\"AB\", \"12\")` 有哪些优势？",
+      answer: "写法更扁平且可读，返回惰性迭代器节省内存，还能用 `repeat=3` 轻松扩展到任意层笛卡尔积而无需嵌套三四层缩进。"
+    }
+  },
+  29: {
+    pitfall: "千万别给 `assert` 加上圆括号写成 `assert (x == 1, \"出错\")`——Python 会把它解析成「断言一个非空二元组为真」，而任何非空元组永远为真，导致这条测试**永远不会失败**！正确写法是不加括号：`assert x == 1, \"出错\"`。",
+    think: {
+      question: "把 `assert slugify(\"  Hello   World \") == \"hello-world\"` 改写成带上错误消息的形式有什么好处？",
+      answer: "加上第二个参数 `assert expr, f\"got {actual!r}\"` 后，测试失败时能立刻看到具体输入与实际结果，无需再临时插 `print` 排查。"
+    }
+  },
+  30: {
+    pitfall: "如果只给 `sorted` 传 `reverse=True` 而不写负号元组键 `(-kv[1], kv[0])`，同频单词也会跟着倒序变成 `z -> a`；此外 `Counter.most_common()` 在同频时按首次出现顺序而非字母序，需要严格字典序仍要显式排序。",
+    think: {
+      question: "如果要让 `The` 和 `the` 算同一个词，应该在切词前还是切词后调用 `lower()`？遇到纯空白输入又该怎么防错？",
+      answer: "切词前对整行调用 `line.lower().split()` 只做一次小写转换更简洁高效；空行经 `.split()` 会得到空列表，循环自然零次输出，不会误报错。"
+    }
+  },
+  31: {
+    pitfall: "在 `done` 命令里用 `int(value)` 解析序号前务必用 `try/except ValueError` 兜底，同时注意 `int(\"+1\")` 或 `int(\" 1 \")` 也会被 Python 接受；另外若后续扩展 `delete` 删除任务，列表下标会让后续编号整体前移，真实项目应像下载版一样为每条任务分配自增固定 ID。",
+    think: {
+      question: "为什么处理多行命令时，把非法命令打印 `error: ...` 后直接 `continue` 比 `break` 或抛未捕获异常更合理？",
+      answer: "交互式 CLI 或批处理脚本里，一条拼写错误的命令不应中断整场会话或丢弃已添加的待办状态；隔离单条错误并继续处理下一行才能保持状态一致。"
+    }
+  },
+  32: {
+    pitfall: "空数据集求平均 `sum(scores) / len(scores)` 会直接触发 `ZeroDivisionError`，必须先处理 `count == 0` 的分支；另外按小数位展示平均分要用 `f\"{avg:.1f}\"` 而非 `round(avg, 1)`，因为 `round` 不会保留整数结果的 `.0`。",
+    think: {
+      question: "为什么本关直接取排好序的 `ranking[0]` 当 `top`，比单独写 `max(records, key=lambda x: x[1])` 更稳妥？",
+      answer: "`max` 遇到并列最高分时只会返回输入中先出现的那个人，与排行榜「同分按名字升序」的规则冲突；直接复用排序后的 `ranking[0]` 能保证最高分与榜首永远一致。"
+    }
+  },
+  33: {
+    pitfall: "真实金融计算切忌用 `float` 存金额（`0.1 + 0.2 == 0.30000000000000004` 会导致对账偏差），应像本章这样以最小货币单位「分」存为 `int`，或使用标准库 `decimal.Decimal` 做十进制精确运算。",
+    think: {
+      question: "为什么 `withdraw` 必须先检查 `amount <= 0` 再检查 `amount > self.balance`？",
+      answer: "如果先比余额，负数取款 `-100` 会绕过 `amount > self.balance` 检查，执行 `self.balance -= (-100)` 反而凭空把余额增加了 100！"
+    }
+  }
+};
+
+window.PY_LESSONS.forEach((lesson) => {
+  const note = PY_LESSON_NOTES[lesson.id];
+  if (note) {
+    lesson.pitfall = note.pitfall;
+    lesson.think = note.think;
+  }
+});

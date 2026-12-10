@@ -18,6 +18,7 @@ const progressStorageKey = "python-learn-progress-v2";
 const legacyDraftStorageKey = "python-learn-drafts-v2";
 const resetStorageKey = "python-learn-reset-v3";
 const themeStorageKey = "python-learn-theme";
+const railStorageKey = "python-learn-rail";
 const runnerStorageKey = "python-learn-runner-v1";
 const judge0Endpoint = "https://ce.judge0.com/submissions";
 const python3LanguageId = 100;
@@ -71,6 +72,18 @@ const draftVersions = document.querySelector("#draftVersions");
 const restoreDraft = document.querySelector("#restoreDraft");
 const downloadDraft = document.querySelector("#downloadDraft");
 const trainingApp = document.querySelector(".training-app");
+const studyGrid = document.querySelector(".study-grid");
+const railToggle = document.querySelector("#railToggle");
+const backHall = document.querySelector("#backHall");
+const openCheatsheet = document.querySelector("#openCheatsheet");
+const cheatsheetModal = document.querySelector("#cheatsheetModal");
+const closeCheatsheet = document.querySelector("#closeCheatsheet");
+const cheatsheetGrid = document.querySelector("#cheatsheetGrid");
+const resetModal = document.querySelector("#resetModal");
+const cancelReset = document.querySelector("#cancelReset");
+const confirmReset = document.querySelector("#confirmReset");
+const applyAnswerButton = document.querySelector("#applyAnswer");
+const editorActiveLine = document.querySelector("#editorActiveLine");
 const focusCode = document.querySelector("#focusCode");
 const closeFocus = document.querySelector("#closeFocus");
 const mainRunButton = document.querySelector("#runCode");
@@ -80,6 +93,280 @@ const clearConsole = document.querySelector("#clearConsole");
 const copyAnswerButton = document.querySelector("#copyAnswer");
 const resetChapterButton = document.querySelector("#resetChapterCode");
 const errorButtons = [document.querySelector("#locateError"), document.querySelector("#focusLocateError")];
+
+const ICON_MOON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>';
+const ICON_SUN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><line x1="12" y1="2" x2="12" y2="5" /><line x1="12" y1="19" x2="12" y2="22" /><line x1="4.93" y1="4.93" x2="7.05" y2="7.05" /><line x1="16.95" y1="16.95" x2="19.07" y2="19.07" /><line x1="2" y1="12" x2="5" y2="12" /><line x1="19" y1="12" x2="22" y2="12" /><line x1="4.93" y1="19.07" x2="7.05" y2="16.95" /><line x1="16.95" y1="7.05" x2="19.07" y2="4.93" /></svg>';
+const ICON_CODE = '<svg class="btn-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /></svg>';
+const ICON_CLOSE = '<svg class="btn-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>';
+
+const PYTHON_CHEATSHEET = [
+  {
+    title: "变量、类型与 f-string",
+    code: [
+      'name, score = "Alice", 95.5',
+      'print(f"{name}: {score:.1f}分")',
+      'int("42")       # 42',
+      'float("3.14")   # 3.14',
+      "isinstance(score, float)"
+    ].join("\n")
+  },
+  {
+    title: "条件分支与循环",
+    code: [
+      "if n > 0:",
+      '    label = "正数"',
+      "elif n == 0:",
+      '    label = "零"',
+      "else:",
+      '    label = "负数"',
+      "for i, x in enumerate(items, start=1):",
+      "    if x < 0: continue"
+    ].join("\n")
+  },
+  {
+    title: "列表、元组与切片",
+    code: [
+      "nums = [10, 20, 30, 40]",
+      "nums.append(50)       # 末尾追加",
+      "nums[1:3]             # [20, 30]",
+      "nums[::-1]            # 反转副本",
+      "a, *mid, z = nums     # 解包赋值"
+    ].join("\n")
+  },
+  {
+    title: "字典、集合与推导式",
+    code: [
+      'user = {"name": "Bob", "age": 20}',
+      'user.get("role", "guest")  # 安全取值',
+      "for k, v in user.items(): ...",
+      "evens = [x * x for x in range(10) if x % 2 == 0]",
+      "unique = {w.lower() for w in words}"
+    ].join("\n")
+  },
+  {
+    title: "函数、默认参数与 lambda",
+    code: [
+      "def greet(name, prefix='Hi'):",
+      '    return f"{prefix}, {name}!"',
+      "",
+      "def total(*args, **kwargs):",
+      "    return sum(args)",
+      "",
+      "rows.sort(key=lambda r: r['score'])"
+    ].join("\n")
+  },
+  {
+    title: "类、继承与魔术方法",
+    code: [
+      "class Account:",
+      "    def __init__(self, owner, bal=0):",
+      "        self.owner = owner",
+      "        self.bal = bal",
+      "    def __repr__(self):",
+      '        return f"Account({self.owner})"'
+    ].join("\n")
+  },
+  {
+    title: "异常处理与 with 上下文",
+    code: [
+      "try:",
+      "    n = int(input().strip())",
+      "except ValueError as err:",
+      '    print("格式错误:", err)',
+      "else:",
+      "    print(n * 2)",
+      "finally:",
+      "    pass  # 始终执行清理"
+    ].join("\n")
+  },
+  {
+    title: "常用标准库与文件读写",
+    code: [
+      "from pathlib import Path",
+      "import json, collections",
+      "",
+      'text = Path("a.txt").read_text("utf-8")',
+      "data = json.loads(raw_str)",
+      "cnt = collections.Counter(items)"
+    ].join("\n")
+  }
+];
+
+function syncModalBackdropBlur() {
+  const anyOpen =
+    focusModal.classList.contains("is-open") ||
+    Boolean(cheatsheetModal?.classList.contains("is-open")) ||
+    Boolean(resetModal?.classList.contains("is-open"));
+  document.body.classList.toggle("is-modal-open", anyOpen);
+}
+
+let railAnimTimer = 0;
+
+function syncRailToggleState() {
+  if (!railToggle) return;
+  const collapsed = document.documentElement.dataset.rail === "collapsed";
+  railToggle.setAttribute("aria-expanded", String(!collapsed));
+  railToggle.setAttribute("aria-label", collapsed ? "展开课程目录" : "收起课程目录");
+  railToggle.title = collapsed ? "展开课程目录" : "收起课程目录";
+}
+
+function setRailCollapsed(collapsed, animate = true) {
+  const root = document.documentElement;
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const useAnim = animate && !reduced && Boolean(studyGrid);
+  window.clearTimeout(railAnimTimer);
+  if (useAnim) {
+    root.classList.add("is-rail-animating");
+    void studyGrid.offsetWidth;
+  }
+  if (collapsed) root.dataset.rail = "collapsed";
+  else delete root.dataset.rail;
+  try {
+    localStorage.setItem(railStorageKey, collapsed ? "collapsed" : "expanded");
+  } catch {
+    // Rail persistence is optional.
+  }
+  syncRailToggleState();
+  if (useAnim) {
+    railAnimTimer = window.setTimeout(() => {
+      root.classList.remove("is-rail-animating");
+      syncAnswerDrawerBounds();
+      scheduleActiveLine();
+    }, 320);
+  } else {
+    root.classList.remove("is-rail-animating");
+    syncAnswerDrawerBounds();
+    scheduleActiveLine();
+  }
+}
+
+function openSheet(backdrop, focusTarget) {
+  if (!backdrop) return;
+  window.clearTimeout(backdrop._closeTimer);
+  backdrop.hidden = false;
+  backdrop.style.pointerEvents = "";
+  backdrop.setAttribute("aria-hidden", "false");
+  void backdrop.offsetWidth;
+  backdrop.classList.add("is-open");
+  trainingApp.inert = true;
+  syncModalBackdropBlur();
+  focusTarget?.focus({ preventScroll: true });
+}
+
+function closeSheet(backdrop, restoreFocusTo) {
+  if (!backdrop || backdrop.hidden) return;
+  window.clearTimeout(backdrop._closeTimer);
+  backdrop.classList.remove("is-open");
+  backdrop.setAttribute("aria-hidden", "true");
+  backdrop.style.pointerEvents = "none";
+  if (!focusModal.classList.contains("is-open") &&
+      !cheatsheetModal?.classList.contains("is-open") &&
+      !resetModal?.classList.contains("is-open")) {
+    trainingApp.inert = false;
+  }
+  syncModalBackdropBlur();
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  if (reduced) {
+    backdrop.hidden = true;
+    backdrop.style.pointerEvents = "";
+  } else {
+    backdrop._closeTimer = window.setTimeout(() => {
+      if (!backdrop.classList.contains("is-open")) {
+        backdrop.hidden = true;
+        backdrop.style.pointerEvents = "";
+      }
+    }, 170);
+  }
+  if (restoreFocusTo && !restoreFocusTo.disabled) {
+    restoreFocusTo.focus({ preventScroll: true });
+  }
+}
+
+function renderCheatsheet() {
+  if (!cheatsheetGrid || cheatsheetGrid.childElementCount > 0) return;
+  cheatsheetGrid.innerHTML = PYTHON_CHEATSHEET.map((item) => `
+    <section class="cheat-card">
+      <div class="cheat-card-head">${escapeHtml(item.title)}</div>
+      <pre><code>${highlightPython(item.code)}</code></pre>
+    </section>
+  `).join("");
+}
+
+let activeLineFrame = 0;
+
+function updateActiveLine() {
+  activeLineFrame = 0;
+  if (!editorActiveLine) return;
+  if (document.activeElement !== codeEditor || codeEditor.selectionStart !== codeEditor.selectionEnd) {
+    editorActiveLine.hidden = true;
+    return;
+  }
+  const style = getComputedStyle(codeEditor);
+  const lineHeight = parseFloat(style.lineHeight);
+  const paddingTop = parseFloat(style.paddingTop);
+  if (!Number.isFinite(lineHeight) || lineHeight <= 0) {
+    editorActiveLine.hidden = true;
+    return;
+  }
+  const before = codeEditor.value.slice(0, codeEditor.selectionStart);
+  let lineIndex = 0;
+  for (let i = 0; i < before.length; i += 1) {
+    if (before.charCodeAt(i) === 10) lineIndex += 1;
+  }
+  const y = paddingTop + lineIndex * lineHeight - codeEditor.scrollTop;
+  if (y + lineHeight < 0 || y > codeEditor.clientHeight) {
+    editorActiveLine.hidden = true;
+    return;
+  }
+  editorActiveLine.style.height = `${lineHeight}px`;
+  editorActiveLine.style.transform = `translateY(${y}px)`;
+  editorActiveLine.hidden = false;
+}
+
+function scheduleActiveLine() {
+  if (!editorActiveLine || activeLineFrame) return;
+  activeLineFrame = requestAnimationFrame(updateActiveLine);
+}
+
+function animateDisclosure(details) {
+  const body = details.querySelector(".assist-body");
+  if (!body || typeof body.animate !== "function" || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+    details.open = !details.open;
+    return;
+  }
+  details._anim?.cancel();
+  if (!details.open) {
+    details.open = true;
+    const endHeight = body.scrollHeight;
+    const anim = body.animate(
+      [
+        { height: "0px", opacity: 0 },
+        { height: `${endHeight}px`, opacity: 1 }
+      ],
+      { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+    details._anim = anim;
+    anim.onfinish = () => {
+      if (details._anim === anim) details._anim = null;
+    };
+  } else {
+    const startHeight = body.offsetHeight;
+    const anim = body.animate(
+      [
+        { height: `${startHeight}px`, opacity: 1 },
+        { height: "0px", opacity: 0 }
+      ],
+      { duration: 180, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+    details._anim = anim;
+    anim.onfinish = () => {
+      if (details._anim === anim) {
+        details._anim = null;
+        details.open = false;
+      }
+    };
+  }
+}
 
 const storedProgress = readStoredProgress() ?? emptyProgress();
 let completedLessons = storedProgress.completedLessons;
@@ -462,7 +749,7 @@ function safeExternalUrl(value) {
   }
 }
 
-function renderMarkdown(markdown) {
+function renderMarkdown(markdown, { outputLabel = "" } = {}) {
   const lines = String(markdown || "").split(/\r?\n/);
   const html = [];
   let paragraph = [];
@@ -521,8 +808,10 @@ function renderMarkdown(markdown) {
         const pre = `<pre class="${cls}"><code>${body}</code></pre>`;
         html.push(
           isPython
-            ? `<div class="code-example"><button type="button" class="copy-snippet-btn" aria-label="复制示例代码">复制</button>${pre}</div>`
-            : pre
+            ? `<div class="code-example"><div class="code-example-bar"><span class="code-example-lang">Python</span><button type="button" class="copy-snippet-btn" aria-label="复制示例代码">复制</button></div>${pre}</div>`
+            : outputLabel
+              ? `<div class="output-example"><div class="output-example-bar"><span>${escapeHtml(outputLabel)}</span></div>${pre}</div>`
+              : pre
         );
         codeBlockContent = [];
         codeBlockLang = "";
@@ -664,15 +953,31 @@ function updateQuestChecklist(lesson = getCurrentLesson()) {
   updateResetChapterButton(lesson);
 }
 
+function splitTutorialChallenge(tutorial) {
+  const text = String(tutorial || "");
+  const match = text.match(/\r?\n##\s+实战挑战\s*\r?\n/);
+  if (!match || match.index === undefined) {
+    return { concept: text, challenge: "" };
+  }
+  return {
+    concept: text.slice(0, match.index).trimEnd(),
+    challenge: text.slice(match.index + match[0].length).trim()
+  };
+}
+
 function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
   const testCases = getTestCases(lesson);
   const passedCount = testCases.filter((testCase) => getPassedIds(lesson).has(testCase.id)).length;
   const sources = lesson.sources?.length ? lesson.sources : defaultSources;
+  const { concept, challenge } = splitTutorialChallenge(lesson.tutorial || "");
+  const difficulty = lesson.difficulty || "基础";
+  const diffClass = difficulty === "挑战" ? "is-hard" : difficulty === "进阶" ? "is-mid" : "is-basic";
+  const minutes = lesson.estimatedMinutes || 10;
 
   const goalsHtml = (lesson.goals || []).map((goal, index) => `
-    <div class="stepper-item">
-      <span class="stepper-num">0${index + 1}</span>
-      <span class="stepper-text">${inlineCode(goal)}</span>
+    <div class="outcome-item">
+      <span class="outcome-num">0${index + 1}</span>
+      <span class="outcome-text">${inlineCode(goal)}</span>
     </div>
   `).join("");
 
@@ -684,38 +989,119 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
     </div>
   `).join("");
 
+  const chevronSvg = `
+    <svg class="assist-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  `;
+
   lessonArticle.innerHTML = `
     <div class="lesson-facts">
-      <span class="fact-chapter">第 ${displayIndex + 1} / ${totalLessons} 章</span>
+      <div class="fact-meta">
+        <span class="fact-chapter">第 ${displayIndex + 1} / ${totalLessons} 章</span>
+        <span class="fact-dot" aria-hidden="true">·</span>
+        <span class="fact-difficulty ${diffClass}">${escapeHtml(difficulty)}</span>
+        <span class="fact-dot" aria-hidden="true">·</span>
+        <span class="fact-time">约 ${minutes} 分钟</span>
+      </div>
       <span class="fact-status ${passedCount === testCases.length ? "all-passed" : ""}" id="lessonTestStatus">
         ${passedCount}/${testCases.length} 测试通过
       </span>
     </div>
     <h1 tabindex="-1">${displayIndex + 1}. ${escapeHtml(lesson.title)}</h1>
     <a class="practice-jump" href="#practice">前往代码练习</a>
-    <div class="prose">${renderMarkdown(lesson.tutorial || "")}</div>
+    ${goalsHtml ? `
+      <section class="lesson-outcomes" aria-label="学习目标">
+        <span class="outcomes-label">本节目标</span>
+        <div class="outcomes-list">${goalsHtml}</div>
+      </section>
+    ` : ""}
+    <div class="prose">${renderMarkdown(concept)}</div>
+    ${challenge ? `
+      <section class="challenge-section" aria-label="实战挑战">
+        <header class="challenge-head">
+          <span class="challenge-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="4.5" />
+              <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+            </svg>
+            <strong>实战挑战</strong>
+          </span>
+          ${testCases.length > 1 ? `<span class="challenge-cases">共 ${testCases.length} 组用例</span>` : ""}
+        </header>
+        <div class="challenge-body prose">${renderMarkdown(challenge, { outputLabel: "预期输出" })}</div>
+        <footer class="challenge-footer" aria-label="实战进度">
+          <div class="quest-list">${questsHtml}</div>
+        </footer>
+      </section>
+    ` : `
+      <section class="lesson-goals quest-panel" aria-label="实战进度">
+        <h2>实战进度</h2>
+        <div class="quest-list">${questsHtml}</div>
+      </section>
+    `}
     ${lesson.id === 31 ? `
       <div class="project-download">
-        <a href="./downloads/python-todo-cli.zip" download>下载待办清单项目</a>
-        <p>解压后用 Python 3.8 或更新版本运行。压缩包里有源码、运行说明和测试。</p>
+        <a href="./downloads/python-todo-cli.zip" download>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          下载待办清单项目（.zip）
+        </a>
+        <p>解压后用 Python 3.8 或更新版本运行，压缩包内含源码、说明与单元测试。</p>
       </div>
     ` : ""}
-    <section class="lesson-goals" aria-label="学习目标">
-      <h2>学习目标</h2>
-      <div class="stepper-list">${goalsHtml}</div>
-    </section>
-    <section class="lesson-goals quest-panel" aria-label="实战进度">
-      <h2>实战进度</h2>
-      <div class="quest-list">${questsHtml}</div>
-    </section>
-    <div class="task-box">
-      <span class="task-label">提示</span>
-      <p>${inlineCode(lesson.hint || "先保证程序结构完整，再逐步补齐逻辑。")}</p>
+    ${lesson.pitfall ? `
+      <div class="pitfall-card">
+        <div class="pitfall-head">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>易错点</span>
+        </div>
+        <p>${inlineCode(lesson.pitfall)}</p>
+      </div>
+    ` : ""}
+    <div class="assist-group">
+      <details class="assist-item hint-disclosure">
+        <summary>
+          <span class="assist-summary-left">
+            <span class="assist-badge is-hint">思路提示</span>
+            <span class="assist-prompt">查看解题思路</span>
+          </span>
+          ${chevronSvg}
+        </summary>
+        <div class="assist-body">
+          <p class="assist-answer">${inlineCode(lesson.hint || "先保证程序结构完整，再逐步补齐逻辑。")}</p>
+        </div>
+      </details>
+      ${lesson.think?.question && lesson.think?.answer ? `
+        <details class="assist-item think-card">
+          <summary>
+            <span class="assist-summary-left">
+              <span class="assist-badge is-think">思考一下</span>
+              <span class="assist-question">${inlineCode(lesson.think.question)}</span>
+            </span>
+            ${chevronSvg}
+          </summary>
+          <div class="assist-body">
+            <p class="assist-answer">${inlineCode(lesson.think.answer)}</p>
+          </div>
+        </details>
+      ` : ""}
     </div>
     <div class="source-box">
-      ${sources
-        .map((source) => `<a href="${safeExternalUrl(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}</a>`)
-        .join("")}
+      <span class="source-label">延伸阅读</span>
+      <div class="source-links">
+        ${sources
+          .map((source) => `<a href="${safeExternalUrl(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg></a>`)
+          .join("")}
+      </div>
     </div>
   `;
 }
@@ -1067,8 +1453,8 @@ function setAnswerDrawer(open) {
   showAnswer.classList.toggle("is-active", open);
   showAnswer.setAttribute("aria-expanded", String(open));
   showAnswer.innerHTML = open
-    ? '<span class="button-glyph" aria-hidden="true">×</span> 隐藏答案'
-    : '<span class="button-glyph" aria-hidden="true">?</span> 查看答案';
+    ? `${ICON_CLOSE}<span class="btn-label">隐藏答案</span>`
+    : `${ICON_CODE}<span class="btn-label">查看答案</span>`;
   if (open) closeAnswer.focus({ preventScroll: true });
 }
 
@@ -1084,7 +1470,7 @@ function setTheme(theme) {
   if (meta) meta.content = theme === "dark" ? "#111317" : "#ffffff";
   themeToggle.title = theme === "dark" ? "切换到浅色模式" : "切换到深色模式";
   themeToggle.setAttribute("aria-label", themeToggle.title);
-  themeToggle.innerHTML = `<span class="button-glyph" aria-hidden="true">${theme === "dark" ? "☀" : "☾"}</span>`;
+  themeToggle.innerHTML = theme === "dark" ? ICON_SUN : ICON_MOON;
 }
 
 let themeFadeTimer = 0;
@@ -1910,15 +2296,36 @@ function bindEditorChrome(textarea, lineNode) {
   const container = textarea.parentElement;
   const highlight = container.querySelector(".editor-highlight");
   syncEditorChrome(textarea, lineNode);
-  textarea.addEventListener("input", () => syncEditorChrome(textarea, lineNode));
-  const syncScroll = () => syncLineScroll(textarea, lineNode, highlight);
+  textarea.addEventListener("input", () => {
+    syncEditorChrome(textarea, lineNode);
+    scheduleActiveLine();
+  });
+  const syncScroll = () => {
+    syncLineScroll(textarea, lineNode, highlight);
+    scheduleActiveLine();
+  };
   textarea.addEventListener("scroll", syncScroll);
+  for (const evt of ["focus", "keydown", "keyup", "pointerup", "click", "select"]) {
+    textarea.addEventListener(evt, scheduleActiveLine);
+  }
+  textarea.addEventListener("blur", () => {
+    if (editorActiveLine) editorActiveLine.hidden = true;
+  });
+  document.addEventListener("selectionchange", () => {
+    if (document.activeElement === textarea) scheduleActiveLine();
+  });
   textarea.addEventListener("compositionstart", () => container.classList.add("is-composing"));
   textarea.addEventListener("compositionend", () => {
     container.classList.remove("is-composing");
     syncEditorChrome(textarea, lineNode);
+    scheduleActiveLine();
   });
-  if (typeof ResizeObserver === "function") new ResizeObserver(syncScroll).observe(textarea);
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(() => {
+      if (document.documentElement.classList.contains("is-rail-animating")) return;
+      syncScroll();
+    }).observe(textarea);
+  }
   EditorCaret.attach(textarea, highlight);
 }
 
@@ -2044,8 +2451,10 @@ function bindEvents() {
     moveTextSurface(stdinInput, stdinSurface, focusInputPanel);
     syncLineScroll(codeEditor, editorLines);
     trainingApp.inert = true;
+    syncModalBackdropBlur();
     syncFocusOutput();
     codeEditor.focus({ preventScroll: true });
+    scheduleActiveLine();
   });
 
   closeFocus.addEventListener("click", () => {
@@ -2056,6 +2465,8 @@ function bindEvents() {
     focusCode.focus();
     focusModal.classList.remove("is-open");
     focusModal.setAttribute("aria-hidden", "true");
+    syncModalBackdropBlur();
+    scheduleActiveLine();
   });
 
   focusRunButton.addEventListener("click", runCode);
@@ -2105,6 +2516,14 @@ function bindEvents() {
       setRunnerMenuOpen(false, { restoreFocus: true });
       return;
     }
+    if (resetModal?.classList.contains("is-open")) {
+      closeSheet(resetModal, resetProgress);
+      return;
+    }
+    if (cheatsheetModal?.classList.contains("is-open")) {
+      closeSheet(cheatsheetModal, openCheatsheet);
+      return;
+    }
     if (focusModal.classList.contains("is-open")) {
       closeFocus.click();
     } else if (answerDrawer.classList.contains("is-open")) {
@@ -2112,12 +2531,41 @@ function bindEvents() {
     }
   });
 
+  if (railToggle) {
+    railToggle.addEventListener("click", () => {
+      setRailCollapsed(document.documentElement.dataset.rail !== "collapsed");
+    });
+  }
+
+  if (openCheatsheet && cheatsheetModal) {
+    openCheatsheet.addEventListener("click", () => {
+      setRunnerMenuOpen(false);
+      renderCheatsheet();
+      openSheet(cheatsheetModal, closeCheatsheet);
+    });
+    closeCheatsheet?.addEventListener("click", () => closeSheet(cheatsheetModal, openCheatsheet));
+    cheatsheetModal.addEventListener("click", (event) => {
+      if (event.target === cheatsheetModal) closeSheet(cheatsheetModal, openCheatsheet);
+    });
+  }
+
   showAnswer.addEventListener("click", () => {
     setAnswerDrawer(!answerDrawer.classList.contains("is-open"));
   });
   closeAnswer.addEventListener("click", () => {
     setAnswerDrawer(false);
   });
+  if (applyAnswerButton) {
+    applyAnswerButton.addEventListener("click", () => {
+      const code = getCurrentLesson().answerCode || "";
+      if (!code) return;
+      replaceRange(codeEditor, 0, codeEditor.value.length, code);
+      flushDraftWrites();
+      setAnswerDrawer(false);
+      codeEditor.focus({ preventScroll: true });
+      scheduleActiveLine();
+    });
+  }
   if (copyAnswerButton) {
     let copyTimer = 0;
     copyAnswerButton.addEventListener("click", async () => {
@@ -2176,8 +2624,7 @@ function bindEvents() {
     }
   });
 
-  resetProgress.addEventListener("click", () => {
-    if (resetProgress.disabled || !window.confirm("确认重置学习进度和草稿？")) return;
+  function performResetProgress() {
     const previousResetId = readStoredProgress()?.resetId ?? progressResetId;
     const nextEpoch = newStorageId();
     try {
@@ -2195,6 +2642,25 @@ function bindEvents() {
     clearDrafts(previousResetId);
     writeStoredProgress();
     showProgressReset();
+  }
+
+  resetProgress.addEventListener("click", () => {
+    if (resetProgress.disabled) return;
+    if (resetModal) {
+      setRunnerMenuOpen(false);
+      openSheet(resetModal, cancelReset);
+    } else {
+      performResetProgress();
+    }
+  });
+
+  cancelReset?.addEventListener("click", () => closeSheet(resetModal, resetProgress));
+  resetModal?.addEventListener("click", (event) => {
+    if (event.target === resetModal) closeSheet(resetModal, resetProgress);
+  });
+  confirmReset?.addEventListener("click", () => {
+    closeSheet(resetModal);
+    performResetProgress();
   });
 
   if (runnerTrigger && runnerMenu) {
@@ -2253,6 +2719,12 @@ function bindEvents() {
   });
 
   lessonArticle.addEventListener("click", async (event) => {
+    const assistSummary = event.target.closest(".assist-item > summary");
+    if (assistSummary) {
+      event.preventDefault();
+      animateDisclosure(assistSummary.parentElement);
+      return;
+    }
     const button = event.target.closest(".copy-snippet-btn");
     if (!button) return;
     const codeText = button.closest(".code-example")?.querySelector("code")?.textContent || "";
@@ -2301,6 +2773,10 @@ function boot() {
 
   completedLessons = normalizeCompletedCount(completedLessons);
   setTheme(readStoredTheme());
+  syncRailToggleState();
+  if (backHall && (window.location.pathname === "/" || window.location.pathname === "/index.html")) {
+    backHall.href = "https://pursuing-coding.github.io/";
+  }
   const shortcutsHint = document.querySelector(".footer-shortcuts");
   if (shortcutsHint) {
     const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);

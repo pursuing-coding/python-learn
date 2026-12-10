@@ -123,6 +123,12 @@ lessons.forEach((lesson, index) => {
   if (!String(lesson.answerCode || "").includes("print")) {
     throw new Error(`Lesson ${lesson.id} answerCode must produce output via print().`);
   }
+  if (!String(lesson.pitfall || "").trim()) {
+    throw new Error(`Lesson ${lesson.id} missing non-empty pitfall.`);
+  }
+  if (!String(lesson.think?.question || "").trim() || !String(lesson.think?.answer || "").trim()) {
+    throw new Error(`Lesson ${lesson.id} missing non-empty think question/answer.`);
+  }
 
   const testCases = Array.isArray(lesson.testCases) && lesson.testCases.length > 0
     ? lesson.testCases

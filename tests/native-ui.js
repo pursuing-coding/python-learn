@@ -132,7 +132,6 @@ suite((test, width) => {
     const resetDuringSave = await page.evaluate(() => {
       const other = document.getElementById("resetEditor").contentWindow;
       const staleProgress = localStorage.getItem("python-learn-progress-v2");
-      other.confirm = () => true;
       const editor = document.querySelector("#codeEditor");
       editor.value = "# stale draft";
       editor.dispatchEvent(new Event("input", { bubbles: true }));
@@ -142,6 +141,7 @@ suite((test, width) => {
         if (!reset && key.startsWith("python-learn-draft")) {
           reset = true;
           other.document.querySelector("#resetProgress").click();
+          other.document.querySelector("#confirmReset").click();
           // A progress writer already holding a snapshot can also finish late.
           setItem.call(this, "python-learn-progress-v2", staleProgress);
         }
@@ -256,18 +256,14 @@ suite((test, width) => {
     await page.locator("#nextLesson").click();
     await check(() => page.locator(".level-item[aria-current=step]").attribute("data-lesson-index"), "1");
 
-    page.confirm( async (dialog) => {
-      assert.deepEqual(await dialog.getText(), "确认重置学习进度和草稿？");
-      await dialog.dismiss();
-    });
     await page.locator("#resetProgress").click();
+    await check(() => page.locator("#resetModal").visible(), true);
+    await page.locator("#cancelReset").click();
     await check(() => page.locator("#progressText").text(), "1/33 章");
 
-    page.confirm( async (dialog) => {
-      assert.deepEqual(await dialog.getText(), "确认重置学习进度和草稿？");
-      await dialog.accept();
-    });
     await page.locator("#resetProgress").click();
+    await check(() => page.locator("#resetModal").visible(), true);
+    await page.locator("#confirmReset").click();
     await check(() => page.locator("#progressText").text(), "0/33 章");
     await check(() => page.locator(".level-item:disabled").count(), 32);
     await check(() => page.locator("#resetProgress").enabled(), false);
@@ -400,8 +396,8 @@ suite((test, width) => {
         editor.value += "# unsaved edit";
         editor.dispatchEvent(new Event("input", { bubbles: true }));
         const tab = document.querySelector("#resetTab").contentWindow;
-        tab.confirm = () => true;
         tab.document.querySelector("#resetProgress").click();
+        tab.document.querySelector("#confirmReset").click();
         // Force the stale tab to save before it can receive its storage event.
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true }));
       });
@@ -496,8 +492,8 @@ suite((test, width) => {
       pendingReply = undefined;
       await page.locator("#submitTask").click();
       await check(() => typeof pendingReply, "function");
-      page.confirm(dialog => dialog.accept());
       await page.locator("#resetProgress").click();
+      await page.locator("#confirmReset").click();
       pendingReply("Hello, Python World!\n");
       await check(() => page.locator("#consoleOutput").text(), "已重置学习进度", "contains");
       await check(() => page.locator("#progressText").text(), "0/33 章");
@@ -553,10 +549,8 @@ suite((test, width) => {
     await check(() => page.locator("#stdinInput").value(), "");
     assert.equal(await page.evaluate(() => localStorage.getItem("python-learn-stdin-v2")), null);
 
-    page.confirm( async (dialog) => {
-      await dialog.accept();
-    });
     await page.locator("#resetProgress").click();
+    await page.locator("#confirmReset").click();
 
     await check(() => page.locator("#codeEditor").value(), /TODO: 输出 Hello, Python World!/);
     await check(() => page.locator("#resetProgress").enabled(), false);
